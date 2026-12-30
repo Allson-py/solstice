@@ -448,6 +448,65 @@
     return S.BOSS_AMBIANCES[wave] || null;
   };
 
+  S.POWERS = [
+    {
+      id: 'chrono_line',
+      name: 'Chrono-Ligne',
+      icon: '⌛',
+      color: '#c084fc',
+      duration: 6,
+      cooldown: 22,
+      hint: 'Temps figé 6 s : clique la plateforme pour tracer ton itinéraire, puis one-shot sur tout le trajet !',
+    },
+    {
+      id: 'cheat_volley',
+      name: 'Rafale Cheatée',
+      icon: '⚡',
+      color: '#ffbe4f',
+      duration: 5,
+      cooldown: 20,
+      hint: '5 s de rafales surpuissantes à guidage pendant que tu te déplaces !',
+    },
+    {
+      id: 'solar_nova',
+      name: 'Nova Solaire',
+      icon: '☀',
+      color: '#ff7b54',
+      duration: 5,
+      cooldown: 22,
+      hint: '5 s d’aura incandescente qui pulvérise tout autour de toi !',
+    },
+    {
+      id: 'mirror_storm',
+      name: 'Tempête de Miroirs',
+      icon: '❖',
+      color: '#5eead4',
+      duration: 5,
+      cooldown: 20,
+      hint: '5 s de lames orbitales qui tranchent et renvoient les tirs !',
+    },
+  ];
+
+  S.PICKUP_BONUSES = [
+    { id: 'overdrive', name: 'Surpuissance', icon: '⚔', color: '#ffbe4f', duration: 8, desc: '+60 % dégâts' },
+    { id: 'swift', name: 'Célérité', icon: '➤', color: '#5eead4', duration: 8, desc: '+45 % vitesse' },
+    { id: 'aegis', name: 'Égide', icon: '◈', color: '#2dd4bf', duration: 0, desc: '+2 bouclier' },
+    { id: 'solar', name: 'Éclat Infini', icon: '☼', color: '#ffe082', duration: 8, desc: 'Éclat Solaire à 45 % de coût' },
+    { id: 'invuln', name: 'Phase Astrale', icon: '✦', color: '#c084fc', duration: 3.5, desc: 'Invulnérabilité' },
+  ];
+
+  S.PICKUPS = {
+    HEAL_AMOUNT: 18,
+    HEAL_LIFE: 5,
+    HEAL_INTERVAL: [11, 16],
+    BONUS_LIFE: 6,
+    BONUS_INTERVAL: [14, 20],
+  };
+
+  S.powerForId = function (id) {
+    return S.POWERS.find((p) => p.id === id) || null;
+  };
+
   S.SAVE_VERSION = 2;
 
   S.talentCost = function (talent, currentLevel) {

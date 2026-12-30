@@ -309,6 +309,95 @@ html, body {
   white-space: nowrap;
 }
 
+.bonus-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 420px;
+}
+
+.bonus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(14, 16, 30, 0.82);
+  border: 1px solid var(--bonus-color, var(--gold));
+  color: var(--bonus-color, var(--gold));
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.bonus-chip b {
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-bottom-info {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: start;
+  justify-self: center;
+  transform: translateY(-36px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  z-index: 4;
+}
+
+.pickup-strip {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-height: 18px;
+}
+
+.pickup-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(14, 16, 30, 0.8);
+  border: 1px solid rgba(94, 234, 212, 0.6);
+  color: #a7f3d0;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.pickup-chip.power { border-color: #c084fc; color: #e9d5ff; }
+.pickup-chip.bonus { border-color: #ffbe4f; color: #ffe082; }
+
+.power-toast {
+  align-self: center;
+  margin-bottom: 6px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(38, 20, 62, 0.9);
+  border: 1px solid #c084fc;
+  color: #f3e8ff;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  max-width: min(720px, 90vw);
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.35);
+}
+
+.skill-power.locked { opacity: 0.55; border-style: dashed; }
+.skill-power.ready {
+  border-color: var(--power-color, #c084fc);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--power-color, #c084fc) 55%, transparent);
+}
+.skill-power.active {
+  border-color: var(--power-color, #c084fc);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--power-color, #c084fc) 38%, #161428), rgba(18, 16, 34, 0.92));
+  animation: pulse-gold 0.7s ease-in-out infinite alternate;
+}
+.skill-power .skill-icon { color: var(--power-color, #c084fc); }
+
+.tbtn-power { border-color: #c084fc; color: #e9d5ff; }
+
 .ambiance-tag {
   font-family: var(--font-display);
   font-size: 10px;

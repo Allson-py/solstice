@@ -74,6 +74,13 @@
     slotLance: document.getElementById('slot-lance'),
     slotWhirl: document.getElementById('slot-whirl'),
     slotBurst: document.getElementById('slot-burst'),
+    slotPower: document.getElementById('slot-power'),
+    cdPower: document.getElementById('cd-power'),
+    powerIcon: document.getElementById('power-icon'),
+    powerName: document.getElementById('power-name'),
+    bonusStrip: document.getElementById('bonus-strip'),
+    pickupStrip: document.getElementById('pickup-strip'),
+    powerToast: document.getElementById('power-toast'),
     waveLabel: document.getElementById('wave-label'),
     enemyCount: document.getElementById('enemy-count'),
     universeChip: document.getElementById('universe-chip'),
@@ -124,6 +131,7 @@
   const renderer = new S.Renderer(dom.canvas);
 
   let bannerTimer = 0;
+  let powerToastTimer = 0;
   let lastOverlay = null; // pour fermer proprement la fenêtre Options vers Pause/Titre
   let prevHp = 100;
   let hpTrailTimeout = null;
@@ -142,6 +150,15 @@
         dom.bannerMain.textContent = payload.main;
         dom.banner.classList.remove('hidden');
         bannerTimer = 2.4;
+      } else if (type === 'power_offer') {
+        dom.bannerSub.textContent = 'POUVOIR UNIQUE DE LA PARTIE';
+        dom.bannerMain.textContent = `${payload.icon} ${payload.name} · ramasse l’orbe !`;
+        dom.banner.classList.remove('hidden');
+        bannerTimer = 2.6;
+      } else if (type === 'power_hint') {
+        dom.powerToast.textContent = payload.text;
+        dom.powerToast.classList.remove('hidden');
+        powerToastTimer = 6.5;
       } else if (type === 'hud_sync') {
         updateHud(payload);
       } else if (type === 'relic_choices') {
@@ -333,6 +350,46 @@
       dom.universeAdvantage.textContent = `${uni.advantage.icon} ${uni.advantage.label} — ${uni.advantage.desc}`;
     }
 
+    const pw = h.power;
+    if (dom.slotPower && pw) {
+      dom.slotPower.classList.remove('locked');
+      dom.slotPower.style.setProperty('--power-color', pw.color);
+      dom.slotPower.title = `${pw.name} — ${pw.hint}`;
+      dom.powerIcon.textContent = pw.icon;
+      dom.powerName.textContent = pw.active ? `${pw.active.timer.toFixed(1)}s` : (pw.claimed ? (pw.cooldown > 0 ? `${Math.ceil(pw.cooldown)}s` : pw.name) : 'À ramasser');
+      const cdRatio = pw.active ? (1 - pw.active.timer / pw.active.max) : (pw.cooldown > 0 ? pw.cooldown / (pw.maxCooldown || 22) : 0);
+      setCd(dom.cdPower, null, pw.claimed ? cdRatio : 1);
+      dom.slotPower.classList.toggle('locked', !pw.claimed);
+      dom.slotPower.classList.toggle('ready', pw.claimed && !pw.active && pw.cooldown <= 0);
+      dom.slotPower.classList.toggle('active', !!pw.active);
+      if (pw.active && pw.active.id === 'chrono_line') {
+        dom.powerToast.textContent = `TEMPS FIGÉ · ${pw.active.timer.toFixed(1)} s · ${pw.active.waypoints} point(s) cliqué(s) puis ONE SHOT !`;
+        dom.powerToast.classList.remove('hidden');
+      }
+    }
+    if (dom.bonusStrip) {
+      dom.bonusStrip.innerHTML = '';
+      for (const b of h.bonuses || []) {
+        const chip = document.createElement('span');
+        chip.className = 'bonus-chip';
+        chip.style.setProperty('--bonus-color', b.color);
+        chip.appendChild(document.createTextNode(`${b.icon} ${b.name} `));
+        const t = document.createElement('b');
+        t.textContent = `${b.timer.toFixed(1)}s`;
+        chip.appendChild(t);
+        dom.bonusStrip.appendChild(chip);
+      }
+    }
+    if (dom.pickupStrip) {
+      dom.pickupStrip.innerHTML = '';
+      for (const pk of h.pickups || []) {
+        const chip = document.createElement('span');
+        chip.className = `pickup-chip ${pk.type}`;
+        chip.textContent = pk.type === 'power' ? `✦ ${pk.label} · 1/partie` : `${pk.label} · ${Math.ceil(pk.life)}s`;
+        dom.pickupStrip.appendChild(chip);
+      }
+    }
+
     if (h.boss) {
       dom.bossHud.classList.remove('hidden');
       if (dom.ambianceTag) {
@@ -515,6 +572,10 @@
       sim.startGame();
       return;
     }
+    if (sim.mode === 'playing' && code === 'KeyR') {
+      sim.bufferAction('power');
+      return;
+    }
 
     if (!keys.has(code)) {
       const k = (e.key || '').toLowerCase();
@@ -552,6 +613,12 @@
 
   dom.canvas.addEventListener('pointerdown', (e) => {
     S.Audio.unlock();
+    if (sim.mode === 'playing' && sim.powerActive && sim.powerActive.id === 'chrono_line') {
+      const w = renderer.screenToWorld(e.clientX, e.clientY);
+      sim.addPowerWaypoint(w.x, w.y);
+      e.preventDefault();
+      return;
+    }
     if (e.pointerType === 'mouse') {
       mouse.sx = e.clientX;
       mouse.sy = e.clientY;
@@ -581,7 +648,7 @@
   });
 
   // Cliquer sur un slot de la barre de compétences lance aussi l'action
-  [['slot-parry', 'parry'], ['slot-dash', 'dash'], ['slot-lance', 'lance'], ['slot-whirl', 'whirl'], ['slot-burst', 'burst']].forEach(([id, act]) => {
+  [['slot-parry', 'parry'], ['slot-dash', 'dash'], ['slot-lance', 'lance'], ['slot-whirl', 'whirl'], ['slot-burst', 'burst'], ['slot-power', 'power']].forEach(([id, act]) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -627,7 +694,7 @@
     dom.touchKnob.style.transform = `translate(${(dx / d) * c}px, ${(dy / d) * c}px)`;
   }
 
-  [['tbtn-attack', 'attack'], ['tbtn-dash', 'dash'], ['tbtn-parry', 'parry'], ['tbtn-lance', 'lance'], ['tbtn-whirl', 'whirl'], ['tbtn-burst', 'burst']].forEach(([id, act]) => {
+  [['tbtn-attack', 'attack'], ['tbtn-dash', 'dash'], ['tbtn-parry', 'parry'], ['tbtn-lance', 'lance'], ['tbtn-whirl', 'whirl'], ['tbtn-burst', 'burst'], ['tbtn-power', 'power']].forEach(([id, act]) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -766,6 +833,10 @@
     if (bannerTimer > 0) {
       bannerTimer -= realDt;
       if (bannerTimer <= 0) dom.banner.classList.add('hidden');
+    }
+    if (powerToastTimer > 0) {
+      powerToastTimer -= realDt;
+      if (powerToastTimer <= 0) dom.powerToast.classList.add('hidden');
     }
 
     const simDt = sim.mode === 'paused' ? 0 : S.FX.stepTime(realDt);

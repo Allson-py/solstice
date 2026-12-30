@@ -56,14 +56,21 @@
       return S.PLAYER.MAX_HP + this.talentLevel('vitality') * 15;
     }
 
+    _hasBonus(id) {
+      return !!(this.activeBonuses && this.activeBonuses.some((b) => b.def.id === id));
+    }
+
     _talentDmgMul() {
       const uniMul = this._universeBonus() === 'brass_fire' ? 1.2 : 1;
-      return (1 + this.talentLevel('vigor') * 0.10) * uniMul;
+      const bonusMul = this._hasBonus('overdrive') ? 1.6 : 1;
+      return (1 + this.talentLevel('vigor') * 0.10) * uniMul * bonusMul;
     }
 
     _burstCost() {
       const base = this.hasRelic('eclipse_crown') ? 80 : S.PLAYER.MAX_ENERGY;
-      return Math.round(base * (this._universeBonus() === 'brass_fire' ? 0.85 : 1));
+      const uniMul = this._universeBonus() === 'brass_fire' ? 0.85 : 1;
+      const bonusMul = this._hasBonus('solar') ? 0.45 : 1;
+      return Math.round(base * uniMul * bonusMul);
     }
 
     _talentCdMul() {
@@ -93,6 +100,16 @@
       this.universe = S.universeForWave(1);
       this.ambiance = null;
       this.sapTimer = 5;
+      this.runPower = null;
+      this.runPowerClaimed = false;
+      this.powerOfferTimer = 0;
+      this.powerCooldown = 0;
+      this.powerActive = null;
+      this.chronoRun = null;
+      this.pickups = [];
+      this.healTimer = S.PICKUPS.HEAL_INTERVAL[0];
+      this.bonusTimer = S.PICKUPS.BONUS_INTERVAL[0];
+      this.activeBonuses = [];
       this.astrolabeAngle = 0;
       this.astrolabeSpeed = 0.08;
 
@@ -143,7 +160,7 @@
       };
 
       // Buffers d'entrées pour une réactivité parfaite
-      this.buf = { dash: 0, attack: 0, parry: 0, burst: 0, lance: 0, whirl: 0 };
+      this.buf = { dash: 0, attack: 0, parry: 0, burst: 0, lance: 0, whirl: 0, power: 0 };
 
       this.relics = [];
       this.relicIds = new Set();
@@ -219,6 +236,9 @@
       this.reset();
       if (this.fx) this.fx.reset();
       this.mode = 'playing';
+      this.runPower = S.POWERS[Math.floor(this.rng() * S.POWERS.length)];
+      this.runPowerClaimed = false;
+      this.powerOfferTimer = 1.0;
       this.startWave(1);
       this._emit('mode', 'playing');
       this._emit('hud_sync', this.getHudSnapshot());
@@ -353,6 +373,308 @@
       else if (action === 'burst') this.buf.burst = 0.18;
       else if (action === 'lance') this.buf.lance = 0.15;
       else if (action === 'whirl') this.buf.whirl = 0.15;
+      else if (action === 'power') this.buf.power = 0.2;
+    }
+
+    _isTimeFrozen() {
+      return !!(this.chronoRun || (this.powerActive && this.powerActive.id === 'chrono_line'));
+    }
+
+    addPowerWaypoint(x, y) {
+      if (!this.powerActive || this.powerActive.id !== 'chrono_line') return false;
+      const max = S.ARENA.RADIUS - 28;
+      const d = Math.hypot(x, y);
+      if (d > max) { x = (x / d) * max; y = (y / d) * max; }
+      const pts = this.powerActive.waypoints;
+      if (pts.length >= 24) return false;
+      pts.push({ x, y });
+      this._fxRing(x, y, 4, 30, '#c084fc', 2.5, 0.45);
+      this._sfx('telegraph');
+      this._emit('hud_sync', this.getHudSnapshot());
+      return true;
+    }
+
+    _activatePower() {
+      const def = this.runPower;
+      if (!def || this.powerCooldown > 0 || this.powerActive || this.chronoRun) return false;
+      this.buf.power = 0;
+      this.powerActive = {
+        id: def.id,
+        timer: def.duration,
+        max: def.duration,
+        waypoints: [],
+        fireAcc: 0,
+        auraAcc: 0,
+        orbitAngle: 0,
+      };
+      const p = this.player;
+      p.dashInvuln = Math.max(p.dashInvuln, def.duration + 2.5);
+      this._sfx('power_start');
+      this._fxRing(p.x, p.y, 14, 150, def.color, 5, 0.5);
+      this._fxText(p.x, p.y - 44, `${def.icon} ${def.name.toUpperCase()} !`, def.color, 20, 1.1);
+      if (def.id === 'chrono_line') this._emit('power_hint', { text: def.hint });
+      this._emit('hud_sync', this.getHudSnapshot());
+      return true;
+    }
+
+    _endPower() {
+      const def = this.runPower;
+      this.powerActive = null;
+      this.powerCooldown = def ? def.cooldown : 0;
+      this._sfx('power_end');
+      this._emit('hud_sync', this.getHudSnapshot());
+    }
+
+    _updatePower(dt) {
+      if (this.chronoRun) {
+        this._updateChronoRun(dt);
+        return;
+      }
+      if (this.buf.power > 0 && this.runPowerClaimed && this.runPower) {
+        this._activatePower();
+      }
+      const pa = this.powerActive;
+      if (!pa) return;
+      const p = this.player;
+      pa.timer -= dt;
+      if (pa.id === 'cheat_volley') {
+        const moving = Math.hypot(p.vx, p.vy) > 40;
+        const interval = moving ? 0.075 : 0.22;
+        pa.fireAcc += dt;
+        while (pa.fireAcc >= interval) {
+          pa.fireAcc -= interval;
+          const count = moving ? 3 : 1;
+          for (let k = 0; k < count; k++) {
+            const a = p.angle + (k - (count - 1) / 2) * 0.16 + (this.rng() - 0.5) * 0.06;
+            this.bullets.push({
+              id: this.nextId++,
+              friendly: true,
+              x: p.x + Math.cos(a) * 20,
+              y: p.y + Math.sin(a) * 20,
+              vx: Math.cos(a) * 680,
+              vy: Math.sin(a) * 680,
+              r: 7,
+              damage: Math.round(36 * this._talentDmgMul()),
+              color: '#ffbe4f',
+              life: 1.35,
+              pierce: 2,
+              homing: 7,
+              hitIds: new Set(),
+              powerShot: true,
+            });
+          }
+        }
+      } else if (pa.id === 'solar_nova') {
+        pa.auraAcc += dt;
+        if (pa.auraAcc >= 0.28) {
+          pa.auraAcc = 0;
+          this._fxRing(p.x, p.y, 20, 155, '#ff7b54', 4, 0.32);
+          for (let i = this.enemies.length - 1; i >= 0; i--) {
+            const e = this.enemies[i];
+            if (S.Math.dist(p.x, p.y, e.x, e.y) < 155 + e.r) {
+              const a = Math.atan2(e.y - p.y, e.x - p.x);
+              this._damageEnemy(e, Math.round(38 * this._talentDmgMul()), true, Math.cos(a), Math.sin(a), 210);
+            }
+          }
+        }
+      } else if (pa.id === 'mirror_storm') {
+        pa.orbitAngle += dt * 6;
+        for (let k = 0; k < 4; k++) {
+          const a = pa.orbitAngle + k * Math.PI / 2;
+          const bx = p.x + Math.cos(a) * 92;
+          const by = p.y + Math.sin(a) * 92;
+          for (let i = this.enemies.length - 1; i >= 0; i--) {
+            const e = this.enemies[i];
+            if (S.Math.dist(bx, by, e.x, e.y) < e.r + 20) {
+              const d = Math.atan2(e.y - by, e.x - bx);
+              this._damageEnemy(e, Math.round(30 * this._talentDmgMul()), true, Math.cos(d), Math.sin(d), 180);
+            }
+          }
+        }
+        for (const b of this.bullets) {
+          if (!b.friendly && S.Math.dist(p.x, p.y, b.x, b.y) < 92) {
+            b.friendly = true;
+            b.hitIds = new Set();
+            b.homing = 6;
+            b.vx = -b.vx * 1.3;
+            b.vy = -b.vy * 1.3;
+            b.damage *= 1.5;
+            b.color = '#5eead4';
+          }
+        }
+      }
+      if (pa.timer <= 0) {
+        if (pa.id === 'chrono_line') this._executeChronoLine();
+        else this._endPower();
+      }
+    }
+
+    _executeChronoLine() {
+      const pts = this.powerActive ? this.powerActive.waypoints : [];
+      this.powerActive = null;
+      const p = this.player;
+      if (pts.length === 0) {
+        this.powerCooldown = 4;
+        this._fxText(p.x, p.y - 36, 'AUCUN POINT', '#cbd5e1', 14, 0.8);
+        return;
+      }
+      this.chronoRun = { path: [{ x: p.x, y: p.y }, ...pts], seg: 0, t: 0, segDur: 0.08 };
+      this._sfx('dash');
+      this._fxRing(p.x, p.y, 10, 70, '#c084fc', 4, 0.3);
+    }
+
+    _updateChronoRun(dt) {
+      const cr = this.chronoRun;
+      const p = this.player;
+      let remaining = dt;
+      while (remaining > 0 && cr.seg < cr.path.length - 1) {
+        const step = Math.min(remaining, cr.segDur - cr.t);
+        cr.t += step;
+        remaining -= step;
+        const a = cr.path[cr.seg];
+        const b = cr.path[cr.seg + 1];
+        if (cr.t >= cr.segDur - 1e-6) {
+          p.x = b.x;
+          p.y = b.y;
+          this._chronoSlashSegment(a, b);
+          cr.seg++;
+          cr.t = 0;
+        } else {
+          const u = cr.t / cr.segDur;
+          p.x = S.Math.lerp(a.x, b.x, u);
+          p.y = S.Math.lerp(a.y, b.y, u);
+        }
+      }
+      if (cr.seg >= cr.path.length - 1) {
+        this.chronoRun = null;
+        this.powerCooldown = this.runPower ? this.runPower.cooldown : 22;
+        p.dashInvuln = Math.max(p.dashInvuln, 0.6);
+        this._fxText(p.x, p.y - 36, 'CHRONO-LIGNE !', '#e9d5ff', 20, 0.9);
+        this._sfx('power_end');
+        this._emit('hud_sync', this.getHudSnapshot());
+      }
+    }
+
+    _chronoSlashSegment(a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len2 = dx * dx + dy * dy || 1;
+      const len = Math.sqrt(len2);
+      if (this.fx) this.fx.lightning(a.x, a.y, b.x, b.y, '#d8b4fe', 0.26);
+      for (let i = this.enemies.length - 1; i >= 0; i--) {
+        const e = this.enemies[i];
+        const t = S.Math.clamp(((e.x - a.x) * dx + (e.y - a.y) * dy) / len2, 0, 1);
+        const cx = a.x + dx * t;
+        const cy = a.y + dy * t;
+        if (Math.hypot(e.x - cx, e.y - cy) <= e.r + 36) {
+          this._damageEnemy(e, e.hp + 99999, true, dx / len, dy / len, 240, false, true);
+          this._fxText(e.x, e.y - e.r - 10, 'ONE SHOT', '#e879f9', 16, 0.8);
+        }
+      }
+    }
+
+    _pickupPos() {
+      const a = this.rng() * Math.PI * 2;
+      const r = 150 + this.rng() * (S.ARENA.RADIUS - 230);
+      return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+    }
+
+    _spawnPickup(type, def, life) {
+      const pos = this._pickupPos();
+      const pk = {
+        id: this.nextId++,
+        type,
+        def: def || null,
+        x: pos.x,
+        y: pos.y,
+        r: type === 'power' ? 20 : 15,
+        life,
+        maxLife: life,
+        phase: this.rng() * Math.PI * 2,
+      };
+      this.pickups.push(pk);
+      this._fxRing(pk.x, pk.y, 6, pk.r * 2.6, def ? def.color : '#5eead4', 3, 0.45);
+      this._sfx('telegraph');
+      return pk;
+    }
+
+    _updatePickups(dt) {
+      if (!this.runPower) return;
+      if (!this.runPowerClaimed) {
+        this.powerOfferTimer -= dt;
+        if (this.powerOfferTimer <= 0 && !this.pickups.some((pk) => pk.type === 'power')) {
+          this._spawnPickup('power', this.runPower, Infinity);
+          this._emit('power_offer', { icon: this.runPower.icon, name: this.runPower.name });
+        }
+      }
+      this.healTimer -= dt;
+      if (this.healTimer <= 0) {
+        this.healTimer = S.Math.lerp(S.PICKUPS.HEAL_INTERVAL[0], S.PICKUPS.HEAL_INTERVAL[1], this.rng());
+        if (this.pickups.filter((pk) => pk.type === 'heal').length < 3) {
+          this._spawnPickup('heal', null, S.PICKUPS.HEAL_LIFE);
+        }
+      }
+      this.bonusTimer -= dt;
+      if (this.bonusTimer <= 0) {
+        this.bonusTimer = S.Math.lerp(S.PICKUPS.BONUS_INTERVAL[0], S.PICKUPS.BONUS_INTERVAL[1], this.rng());
+        if (this.pickups.filter((pk) => pk.type === 'bonus').length < 3) {
+          const def = S.PICKUP_BONUSES[Math.floor(this.rng() * S.PICKUP_BONUSES.length)];
+          this._spawnPickup('bonus', def, S.PICKUPS.BONUS_LIFE);
+        }
+      }
+
+      const p = this.player;
+      for (let i = this.pickups.length - 1; i >= 0; i--) {
+        const pk = this.pickups[i];
+        if (pk.life !== Infinity) pk.life -= dt;
+        if (pk.life <= 0) {
+          this.pickups.splice(i, 1);
+          continue;
+        }
+        if (S.Math.dist(p.x, p.y, pk.x, pk.y) < p.r + pk.r + 8) {
+          this.pickups.splice(i, 1);
+          this._collectPickup(pk);
+        }
+      }
+    }
+
+    _collectPickup(pk) {
+      const p = this.player;
+      if (pk.type === 'power') {
+        this.runPowerClaimed = true;
+        this.powerCooldown = 0;
+        this._sfx('power_start');
+        this._fxRing(pk.x, pk.y, 10, 120, pk.def.color, 5, 0.5);
+        this._fxText(p.x, p.y - 40, `${pk.def.icon} ${pk.def.name.toUpperCase()} [R]`, pk.def.color, 18, 1.2);
+        this._emit('power_hint', { text: `${pk.def.name} : ${pk.def.hint} Appuie sur [R] pour l’activer.` });
+      } else if (pk.type === 'heal') {
+        p.hp = Math.min(p.maxHp, p.hp + S.PICKUPS.HEAL_AMOUNT);
+        this._sfx('pickup');
+        this._fxRing(pk.x, pk.y, 8, 70, '#5eead4', 3, 0.35);
+        this._fxText(p.x, p.y - 32, `+${S.PICKUPS.HEAL_AMOUNT} PV`, '#5eead4', 16, 0.85);
+      } else if (pk.type === 'bonus') {
+        const def = pk.def;
+        if (def.id === 'aegis') {
+          p.shield += 2;
+          p.maxShield = Math.max(p.maxShield, p.shield);
+        } else if (def.id === 'solar') {
+          p.energy = this._burstCost();
+        }
+        const existing = this.activeBonuses.find((b) => b.def.id === def.id);
+        if (existing) existing.timer = def.duration;
+        else this.activeBonuses.push({ def, timer: def.duration });
+        this._sfx('pickup');
+        this._fxRing(pk.x, pk.y, 8, 84, def.color, 3.5, 0.4);
+        this._fxText(p.x, p.y - 32, `${def.icon} ${def.name.toUpperCase()}`, def.color, 16, 0.9);
+      }
+      this._emit('hud_sync', this.getHudSnapshot());
+    }
+
+    _updateBonuses(dt) {
+      for (let i = this.activeBonuses.length - 1; i >= 0; i--) {
+        this.activeBonuses[i].timer -= dt;
+        if (this.activeBonuses[i].timer <= 0) this.activeBonuses.splice(i, 1);
+      }
     }
 
     chooseRelic(relicId) {
@@ -421,61 +743,69 @@
       this.buf.burst = Math.max(0, this.buf.burst - dt);
       this.buf.lance = Math.max(0, this.buf.lance - dt);
       this.buf.whirl = Math.max(0, this.buf.whirl - dt);
+      this.buf.power = Math.max(0, this.buf.power - dt);
 
-      // File d'apparition des ennemis
-      for (let i = this.spawnQueue.length - 1; i >= 0; i--) {
-        const sq = this.spawnQueue[i];
-        sq.timer -= dt;
-        if (!sq.telegraphed && sq.timer <= 0.45) {
-          sq.telegraphed = true;
-          this._fxRing(sq.x, sq.y, 48, 8, this.universe.accent, 2.5, 0.45);
+      this._updateBonuses(dt);
+      this.powerCooldown = Math.max(0, this.powerCooldown - dt);
+      this._updatePower(dt);
+      const frozen = this._isTimeFrozen();
+
+      if (!frozen) {
+        for (let i = this.spawnQueue.length - 1; i >= 0; i--) {
+          const sq = this.spawnQueue[i];
+          sq.timer -= dt;
+          if (!sq.telegraphed && sq.timer <= 0.45) {
+            sq.telegraphed = true;
+            this._fxRing(sq.x, sq.y, 48, 8, this.universe.accent, 2.5, 0.45);
+          }
+          if (sq.timer <= 0) {
+            this._spawnEnemy(sq.type, sq.x, sq.y, sq.variant);
+            this.spawnQueue.splice(i, 1);
+          }
         }
-        if (sq.timer <= 0) {
-          this._spawnEnemy(sq.type, sq.x, sq.y, sq.variant);
-          this.spawnQueue.splice(i, 1);
+
+        if (this._universeBonus() === 'astral_sap' && this.player.hp < this.player.maxHp) {
+          this.sapTimer -= dt;
+          if (this.sapTimer <= 0) {
+            this.sapTimer = 5;
+            this.player.hp = Math.min(this.player.maxHp, this.player.hp + 1);
+            this._fxText(this.player.x, this.player.y - 30, '+1 PV', '#a7f3d0', 13, 0.65);
+          }
+        }
+
+        if (this.combo > 0) {
+          this.comboTimer -= dt;
+          if (this.comboTimer <= 0) {
+            this.combo = 0;
+            this.comboTimer = 0;
+          }
+        }
+
+        if (this.hasRelic('starfall')) {
+          this.starfallTimer -= dt;
+          if (this.starfallTimer <= 0 && this.enemies.length > 0) {
+            this.starfallTimer = 6;
+            const target = this.enemies[Math.floor(this.rng() * this.enemies.length)];
+            this.hazards.push({
+              type: 'meteor', friendly: true,
+              x: target.x, y: target.y, r: 62,
+              life: 0.85, maxLife: 0.85, damage: 70,
+            });
+            this._fxRing(target.x, target.y, 52, 12, '#ffe082', 2.5, 0.8);
+            this._sfx('telegraph');
+          }
         }
       }
 
-      // Sève Astrale : régénération douce dans le Jardin des Étoiles
-      if (this._universeBonus() === 'astral_sap' && this.player.hp < this.player.maxHp) {
-        this.sapTimer -= dt;
-        if (this.sapTimer <= 0) {
-          this.sapTimer = 5;
-          this.player.hp = Math.min(this.player.maxHp, this.player.hp + 1);
-          this._fxText(this.player.x, this.player.y - 30, '+1 PV', '#a7f3d0', 13, 0.65);
-        }
-      }
-
-      // Combo timer
-      if (this.combo > 0) {
-        this.comboTimer -= dt;
-        if (this.comboTimer <= 0) {
-          this.combo = 0;
-          this.comboTimer = 0;
-        }
-      }
-
-      if (this.hasRelic('starfall')) {
-        this.starfallTimer -= dt;
-        if (this.starfallTimer <= 0 && this.enemies.length > 0) {
-          this.starfallTimer = 6;
-          const target = this.enemies[Math.floor(this.rng() * this.enemies.length)];
-          this.hazards.push({
-            type: 'meteor', friendly: true,
-            x: target.x, y: target.y, r: 62,
-            life: 0.85, maxLife: 0.85, damage: 70,
-          });
-          this._fxRing(target.x, target.y, 52, 12, '#ffe082', 2.5, 0.8);
-          this._sfx('telegraph');
-        }
-      }
-
+      this._updatePickups(dt);
       this._updatePlayer(dt, input);
-      this._updateEnemies(dt);
-      this._updateBullets(dt);
-      this._updateShockwaves(dt);
-      this._updateHazards(dt);
-      this._resolveActorCollisions();
+      if (!frozen) {
+        this._updateEnemies(dt);
+        this._updateBullets(dt);
+        this._updateShockwaves(dt);
+        this._updateHazards(dt);
+        this._resolveActorCollisions();
+      }
 
       // Vérification de fin de vague
       if (this.enemies.length === 0 && this.spawnQueue.length === 0) {
@@ -499,6 +829,11 @@
     _updatePlayer(dt, input) {
       const p = this.player;
       const P = S.PLAYER;
+      if (this.chronoRun) {
+        p.vx = 0;
+        p.vy = 0;
+        return;
+      }
       const moveX = input.moveX || 0;
       const moveY = input.moveY || 0;
       const moveLen = Math.hypot(moveX, moveY);
@@ -619,7 +954,7 @@
       }
 
       // Physique de déplacement
-      const speedMul = (this.hasRelic('swift_zephyr') ? 1.14 : 1) * (this.hasRelic('solar_boots') && p.hasteTimer > 0 ? 1.25 : 1);
+      const speedMul = (this.hasRelic('swift_zephyr') ? 1.14 : 1) * (this.hasRelic('solar_boots') && p.hasteTimer > 0 ? 1.25 : 1) * (this._hasBonus('swift') ? 1.45 : 1);
       if (p.dashTimer > 0) {
         p.dashTimer -= dt;
         p.vx = p.dashDirX * P.DASH_SPEED;
@@ -1809,9 +2144,9 @@
       }
     }
 
-    _damageEnemy(e, dmg, isCrit, dirX, dirY, kb = 120, silent = false) {
+    _damageEnemy(e, dmg, isCrit, dirX, dirY, kb = 120, silent = false, ignoreShield = false) {
       let blocked = false;
-      if (!silent && e.type === 'warden' && e.stagger <= 0 && (dirX !== 0 || dirY !== 0)) {
+      if (!silent && !ignoreShield && e.type === 'warden' && e.stagger <= 0 && (dirX !== 0 || dirY !== 0)) {
         const fromAttacker = Math.atan2(dirY, dirX) + Math.PI;
         if (Math.abs(S.Math.angleDiff(e.shieldAngle || e.angle, fromAttacker)) < 1.0) {
           dmg *= 0.25;
@@ -1867,7 +2202,7 @@
 
     _damagePlayer(dmg, srcX, srcY) {
       const p = this.player;
-      if (p.hurtTimer > 0 || p.dashInvuln > 0) return;
+      if (p.hurtTimer > 0 || p.dashInvuln > 0 || this._hasBonus('invuln')) return;
 
       // Bouclier stellaire absorbe un coup entier !
       if (p.shield > 0) {
@@ -1988,6 +2323,31 @@
         comboMult: this._comboMult(),
         comboRatio: S.Math.clamp(this.comboTimer / 3.2, 0, 1),
         relics: this.relics,
+        power: this.runPower ? {
+          id: this.runPower.id,
+          name: this.runPower.name,
+          icon: this.runPower.icon,
+          color: this.runPower.color,
+          hint: this.runPower.hint,
+          claimed: !!this.runPowerClaimed,
+          cooldown: this.powerCooldown,
+          maxCooldown: this.runPower.cooldown,
+          active: this.powerActive ? {
+            id: this.powerActive.id,
+            timer: this.powerActive.timer,
+            max: this.powerActive.max,
+            waypoints: this.powerActive.waypoints.length,
+          } : null,
+          running: !!this.chronoRun,
+        } : null,
+        pickups: this.pickups.map((pk) => ({
+          type: pk.type, life: pk.life, maxLife: pk.maxLife,
+          label: pk.type === 'power' ? pk.def.name : (pk.type === 'heal' ? `+${S.PICKUPS.HEAL_AMOUNT} PV` : pk.def.name),
+        })),
+        bonuses: this.activeBonuses.map((b) => ({
+          id: b.def.id, name: b.def.name, icon: b.def.icon, color: b.def.color,
+          timer: b.timer, max: b.def.duration,
+        })),
         boss: boss ? { name: boss.name, hp: boss.hp, maxHp: boss.maxHp, phase: boss.phase } : null,
       };
     }

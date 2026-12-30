@@ -44,6 +44,7 @@
           <span id="universe-name" class="universe-name">I · OBSERVATOIRE SOLAIRE</span>
           <span id="universe-advantage" class="universe-advantage">☼ Lumière du Zénith</span>
         </div>
+        <div id="bonus-strip" class="bonus-strip"></div>
         <div id="boss-hud" class="boss-hud hidden">
           <div id="ambiance-tag" class="ambiance-tag hidden">ÉCLIPSE CRAMOISIE</div>
           <div id="boss-name" class="boss-name">L'HORLOGER DU SOLSTICE</div>
@@ -110,6 +111,17 @@
           <div class="skill-key">S</div>
           <div class="skill-name">Éclat</div>
         </div>
+        <div class="skill-slot skill-power locked" id="slot-power" data-skill="power" title="Pouvoir unique de la partie (à récupérer sur l’arène)">
+          <div class="skill-cd" id="cd-power"></div>
+          <div class="skill-icon" id="power-icon">?</div>
+          <div class="skill-key">R</div>
+          <div class="skill-name" id="power-name">Pouvoir</div>
+        </div>
+      </div>
+
+      <div id="hud-bottom-info" class="hud-bottom-info">
+        <div id="power-toast" class="power-toast hidden"></div>
+        <div id="pickup-strip" class="pickup-strip"></div>
       </div>
 
       <!-- Bannière narrative / annonce de vague -->
@@ -130,6 +142,7 @@
           <button id="tbtn-attack" class="tbtn tbtn-attack" type="button">FRAPPE</button>
           <button id="tbtn-lance" class="tbtn tbtn-lance" type="button">LANCE</button>
           <button id="tbtn-whirl" class="tbtn tbtn-whirl" type="button">TOURB.</button>
+          <button id="tbtn-power" class="tbtn tbtn-power" type="button">POUV.</button>
         </div>
       </div>
     </div>

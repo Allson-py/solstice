@@ -97,6 +97,8 @@
 
       // 7) Zones au sol (flammes du Phénix, cercles météores télégraphés)
       this._drawHazards(ctx, sim.hazards, sim.time);
+      this._drawPickups(ctx, sim);
+      this._drawPowerWorld(ctx, sim);
 
       // 8) Ondes de choc ennemies (anneaux à traverser en Élan !)
       this._drawShockwaves(ctx, sim.shockwaves);
@@ -192,6 +194,14 @@
         eg.addColorStop(0, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, 0)`);
         eg.addColorStop(1, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${0.42 * ec})`);
         ctx.fillStyle = eg;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      if (sim._isTimeFrozen()) {
+        const fg = ctx.createRadialGradient(w / 2, h / 2, h * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
+        fg.addColorStop(0, 'rgba(192, 132, 252, 0.03)');
+        fg.addColorStop(1, 'rgba(139, 92, 246, 0.28)');
+        ctx.fillStyle = fg;
         ctx.fillRect(0, 0, w, h);
       }
 
@@ -502,6 +512,149 @@
           ctx.stroke();
           ctx.restore();
         }
+      }
+    }
+
+    _drawPickups(ctx, sim) {
+      for (const pk of sim.pickups || []) {
+        const t = sim.time * 3 + pk.phase;
+        const bob = Math.sin(t) * 3;
+        const fade = pk.life === Infinity ? 1 : S.Math.clamp(pk.life / 1.2, 0.2, 1);
+        const color = pk.type === 'power' ? pk.def.color : (pk.type === 'heal' ? '#5eead4' : pk.def.color);
+        const label = pk.type === 'power' ? pk.def.icon : (pk.type === 'heal' ? '+' : pk.def.icon);
+        ctx.save();
+        ctx.translate(pk.x, pk.y + bob);
+        ctx.globalAlpha = fade;
+
+        if (pk.life !== Infinity) {
+          const ratio = S.Math.clamp(pk.life / pk.maxLife, 0, 1);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, pk.r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          ctx.stroke();
+        }
+        const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, pk.r * 2.4);
+        glow.addColorStop(0, color);
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = fade * 0.32;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, pk.r * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = 'rgba(14, 16, 30, 0.9)';
+        ctx.beginPath();
+        ctx.arc(0, 0, pk.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = pk.type === 'power' ? 3.5 : 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, pk.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = `800 ${pk.type === 'power' ? 18 : 16}px "Segoe UI", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 0, 1);
+        ctx.restore();
+      }
+    }
+
+    _drawPowerWorld(ctx, sim) {
+      const pa = sim.powerActive;
+      const p = sim.player;
+      if (sim.chronoRun) {
+        const path = sim.chronoRun.path;
+        ctx.save();
+        ctx.strokeStyle = '#d8b4fe';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 6]);
+        ctx.beginPath();
+        path.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      if (!pa) return;
+      if (pa.id === 'chrono_line') {
+        const pts = pa.waypoints;
+        ctx.save();
+        if (pts.length > 0) {
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.72)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          pts.forEach((pt) => ctx.lineTo(pt.x, pt.y));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          pts.forEach((pt, i) => {
+            ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#e9d5ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(i + 1), pt.x, pt.y);
+          });
+        }
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * S.Math.clamp(pa.timer / pa.max, 0, 1));
+        ctx.stroke();
+        ctx.restore();
+      } else if (pa.id === 'solar_nova') {
+        const pulse = 150 + Math.sin(sim.time * 14) * 8;
+        ctx.save();
+        const g = ctx.createRadialGradient(p.x, p.y, 20, p.x, p.y, pulse);
+        g.addColorStop(0, 'rgba(255, 127, 84, 0.05)');
+        g.addColorStop(0.8, 'rgba(255, 127, 84, 0.16)');
+        g.addColorStop(1, 'rgba(255, 127, 84, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 159, 67, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (pa.id === 'mirror_storm') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 92, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const a = pa.orbitAngle + k * Math.PI / 2;
+          const bx = p.x + Math.cos(a) * 92;
+          const by = p.y + Math.sin(a) * 92;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(a + Math.PI / 2);
+          ctx.fillStyle = '#5eead4';
+          ctx.beginPath();
+          ctx.moveTo(0, -15);
+          ctx.lineTo(8, 8);
+          ctx.lineTo(0, 4);
+          ctx.lineTo(-8, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
       }
     }
 

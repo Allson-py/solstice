@@ -1,25 +1,30 @@
-SOLSTICE : L'Observatoire d'Éclipse
+# SOLSTICE : L’Observatoire d’Éclipse
 
-Jeu d'action et d'arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 12 vagues d'ennemis dans un observatoire céleste, avec trois combats de boss.
+Jeu d’action et d’arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 12 vagues d’ennemis dans un observatoire céleste, avec trois combats de boss, quatre univers visuels, un pouvoir unique par partie et des pickups temporaires.
 
-Le jeu est écrit en HTML, CSS et JavaScript, avec un rendu Canvas 2D et un son généré par l'API Web Audio. Il n'utilise aucune bibliothèque externe ni étape de compilation.
+Le jeu est écrit en HTML, CSS et JavaScript, avec un rendu Canvas 2D et un son généré par l’API Web Audio. Il n’utilise aucune bibliothèque externe ni étape de compilation.
 
-Sommaire
-Lancer le jeu
-Commandes
-Principes de jeu
-Vagues, univers et boss
-Ennemis
-Reliques
-Talents permanents
-Score, fragments et médailles
-Options et sauvegarde
-Structure du projet
-Pour les développeurs
-Lancer le jeu
+## Sommaire
 
-Les fichiers doivent être rangés ainsi, car index.html charge les scripts depuis le dossier js/ :
+- [Lancer le jeu](#lancer-le-jeu)
+- [Commandes](#commandes)
+- [Principes de jeu](#principes-de-jeu)
+- [Vagues, univers et boss](#vagues-univers-et-boss)
+- [Pouvoir unique de la partie](#pouvoir-unique-de-la-partie)
+- [Pickups : soins et bonus](#pickups--soins-et-bonus)
+- [Ennemis](#ennemis)
+- [Reliques](#reliques)
+- [Talents permanents](#talents-permanents)
+- [Score, fragments et médailles](#score-fragments-et-médailles)
+- [Options et sauvegarde](#options-et-sauvegarde)
+- [Structure du projet](#structure-du-projet)
+- [Pour les développeurs](#pour-les-développeurs)
 
+## Lancer le jeu
+
+Les fichiers doivent être rangés ainsi, car `index.html` charge les scripts depuis le dossier `js/` :
+
+```text
 solstice/
 ├── index.html
 ├── styles.css
@@ -31,163 +36,220 @@ solstice/
     ├── sim.js
     ├── render.js
     └── app.js
+```
 
-Ouvre ensuite index.html dans un navigateur récent (Chrome, Edge, Firefox ou Safari à jour).
+Ouvre ensuite `index.html` dans un navigateur récent (Chrome, Edge, Firefox ou Safari à jour).
 
 Tu peux aussi passer par un petit serveur local, par exemple si Python est installé :
 
-bash
+```bash
 python -m http.server 8000
+```
 
-Puis ouvre http://localhost:8000.
+Puis ouvre `http://localhost:8000`.
 
-Commandes
-Clavier et souris
-Action	Commande
-Se déplacer	Maintenir le clic gauche, ou touches fléchées
-Frapper (combo de 3 coups)	Clic gauche bref, ou J (maintenir pour enchaîner)
-Parer et repousser	D, K ou clic droit
-Élan	A, Espace ou Maj
-Lance Astrale	Z
-Tourbillon d'Airain	Q
-Éclat Solaire	S, E, L ou molette
-Pause	Échap ou P
-Couper ou rétablir le son	M en QWERTY (voir la remarque), ou bouton ♪
-Choisir une relique	1, 2, 3
-Ouvrir les talents (écran titre)	T
-Recommencer (écran de fin)	R
+## Commandes
 
-Remarque sur le clavier AZERTY : le raccourci du son est lié à la position de la touche M d'un clavier QWERTY. En AZERTY, il correspond donc à la touche située à droite du N (celle de la virgule).
+### Clavier et souris
 
-Écran tactile
+| Action | Commande |
+| --- | --- |
+| Se déplacer | Maintenir le clic gauche, ou touches fléchées |
+| Frapper (combo de 3 coups) | Clic gauche bref, ou `J` (maintenir pour enchaîner) |
+| Parer et repousser | `D`, `K` ou clic droit |
+| Élan | `A`, `Espace` ou `Maj` |
+| Lance Astrale | `Z` |
+| Tourbillon d’Airain | `Q` |
+| Éclat Solaire | `S`, `E`, `L` ou molette |
+| Activer le pouvoir de la partie | `R` (ou clic sur le slot Pouvoir) |
+| Tracer le trajet de Chrono-Ligne | Clics sur la plateforme pendant les 6 s de temps figé |
+| Pause | `Échap` ou `P` |
+| Couper ou rétablir le son | Touche position `M` QWERTY (voir remarque), ou bouton `♪` |
+| Choisir une relique | `1`, `2`, `3` |
+| Ouvrir les talents (écran titre) | `T` |
+| Recommencer (écran de fin) | `R` |
 
-Un joystick virtuel et six boutons apparaissent en jeu : Frappe, Élan, Parer, Lance, Tourbillon et Éclat.
+Remarque sur le clavier AZERTY : le raccourci du son est lié à la position de la touche `M` d’un clavier QWERTY. En AZERTY, il correspond donc à la touche située à droite du `N` (celle de la virgule). La touche `R` reste physique et fonctionne identiquement sur AZERTY et QWERTY.
 
-Principes de jeu
-Mécanique	Fonctionnement
-Parade	Renvoie les projectiles et bloque les charges ennemies.
-Parade Parfaite	Obtenue au début de la fenêtre de parade. Renvoi plus puissant, plus d'énergie et une charge d'Élan rendue.
-Éclipse	Traverser un tir, une onde de choc ou un rayon au tout début d'un Élan. Déclenche un ralenti, rend une charge et donne de l'énergie.
-Éclat Solaire	Disponible quand la jauge est assez remplie. Inflige de gros dégâts autour de toi et retourne les projectiles proches contre les ennemis.
-Série (combo)	Augmente le multiplicateur de score, jusqu'à ×8. Elle retombe après 3,2 secondes sans action ou si tu perds des PV.
-Orbe-clé	Projectile doré du boss. Le renvoyer inflige de lourds dégâts et l'étourdit.
+### Écran tactile
 
-Le Gardien démarre avec 100 PV, 2 charges d'Élan et une jauge solaire à 35.
+Un joystick virtuel et sept boutons apparaissent en jeu : Frappe, Élan, Parer, Lance, Tourbillon, Éclat et Pouvoir. Pendant Chrono-Ligne, un simple toucher sur la plateforme ajoute un point au trajet.
 
-Vagues, univers et boss
+## Principes de jeu
+
+| Mécanique | Fonctionnement |
+| --- | --- |
+| Parade | Renvoie les projectiles et bloque les charges ennemies. |
+| Parade Parfaite | Obtenue au début de la fenêtre de parade. Renvoi plus puissant, plus d’énergie et une charge d’Élan rendue. |
+| Éclipse | Traverser un tir, une onde de choc ou un rayon au tout début d’un Élan. Déclenche un ralenti, rend une charge et donne de l’énergie. |
+| Éclat Solaire | Disponible quand la jauge est assez remplie. Inflige de gros dégâts autour de toi et retourne les projectiles proches contre les ennemis. |
+| Série (combo) | Augmente le multiplicateur de score, jusqu’à ×8. Elle retombe après 3,2 secondes sans action ou si tu perds des PV. |
+| Orbe-clé | Projectile doré du boss. Le renvoyer inflige de lourds dégâts et l’étourdit. |
+
+Le Gardien démarre avec 100 PV, 2 charges d’Élan et une jauge solaire à 35.
+
+## Vagues, univers et boss
 
 Une relique est proposée après chaque vague, sauf la dernière.
 
-Vague	Nom	Ennemis
-1	L'Éveil de l'Astrolabe	2 Sentinelles, 1 Arbalétrier
-2	Les Gardiens du Seuil	2 Sentinelles, 2 Arbalétriers, 1 Faucheur
-3	Écho des Prismes	1 Colosse, 2 Arbalétriers, 2 Faucheurs, 1 Prêtre
-4	Gardien du Cycle I	Boss
-5	Cendres d'Or	3 Sentinelles, 2 Prêtres, 2 Faucheurs
-6	La Garde d'Obsidienne	2 Colosses, 3 Arbalétriers, 1 Prêtre
-7	Crépuscule Écarlate	2 Colosses, 3 Faucheurs, 2 Prêtres, 2 Arbalétriers
-8	Solstice Brisé	Boss, 2 Arbalétriers
-9	Laiton et Encre	2 Gardiens de Laiton, 2 Tisserands, 2 Arbalétriers, 2 Faucheurs
-10	Le Siège des Mémoires	2 Gardiens de Laiton, 2 Colosses, 2 Tisserands, 2 Prêtres
-11	Couronne de la Nuit	3 Gardiens de Laiton, 3 Tisserands, 2 Colosses, 3 Faucheurs, 2 Prêtres
-12	Éclipse Absolue	Boss final, 2 Tisserands
-Univers
+| Vague | Nom | Ennemis |
+| --- | --- | --- |
+| 1 | L’Éveil de l’Astrolabe | 2 Sentinelles, 1 Arbalétrier |
+| 2 | Les Gardiens du Seuil | 2 Sentinelles, 2 Arbalétriers, 1 Faucheur |
+| 3 | Écho des Prismes | 1 Colosse, 2 Arbalétriers, 2 Faucheurs, 1 Prêtre |
+| 4 | Gardien du Cycle I | Boss |
+| 5 | Cendres d’Or | 3 Sentinelles, 2 Prêtres, 2 Faucheurs |
+| 6 | La Garde d’Obsidienne | 2 Colosses, 3 Arbalétriers, 1 Prêtre |
+| 7 | Crépuscule Écarlate | 2 Colosses, 3 Faucheurs, 2 Prêtres, 2 Arbalétriers |
+| 8 | Solstice Brisé | Boss, 2 Arbalétriers |
+| 9 | Laiton et Encre | 2 Gardiens de Laiton, 2 Tisserands, 2 Arbalétriers, 2 Faucheurs |
+| 10 | Le Siège des Mémoires | 2 Gardiens de Laiton, 2 Colosses, 2 Tisserands, 2 Prêtres |
+| 11 | Couronne de la Nuit | 3 Gardiens de Laiton, 3 Tisserands, 2 Colosses, 3 Faucheurs, 2 Prêtres |
+| 12 | Éclipse Absolue | Boss final, 2 Tisserands |
 
-Chaque univers change le décor et accorde un avantage.
+### Univers
 
-Vagues	Univers	Avantage
-1 à 3	Observatoire Solaire	+20 % d'Éclat Solaire, recharge d'Élan 12 % plus rapide
-4 à 6	Jardin des Étoiles	+1 PV toutes les 5 s, +1 bouclier par vague
-7 à 9	Abysse de Cristal	Étourdissement des parades +40 %, tirs renvoyés +25 % de dégâts
-10 à 12	Forge de l'Éclipse	+20 % de dégâts, Éclat Solaire 15 % moins coûteux
-Boss
+Chaque univers change la palette, le ciel, les décors et les motifs de la plateforme (sans modifier la géométrie de collision), et accorde un avantage de partie.
 
-L'Horloger du Solstice apparaît aux vagues 4 et 8, et l'Éclipse Absolue à la vague 12. Les boss ont trois phases (changement à 60 % puis 25 % de PV) et utilisent des salves de projectiles, des ondes de choc, des météores et un rayon balayant.
+| Vagues | Univers | Avantage |
+| --- | --- | --- |
+| 1 à 3 | Observatoire Solaire | +20 % d’Éclat Solaire, recharge d’Élan 12 % plus rapide |
+| 4 à 6 | Jardin des Étoiles | +1 PV toutes les 5 s, +1 bouclier par vague |
+| 7 à 9 | Abysse de Cristal | Étourdissement des parades +40 %, tirs renvoyés +25 % de dégâts |
+| 10 à 12 | Forge de l’Éclipse | +20 % de dégâts, Éclat Solaire 15 % moins coûteux |
 
-Ennemis
+### Boss et ambiances
+
+L’Horloger du Solstice apparaît aux vagues 4 et 8, et l’Éclipse Absolue à la vague 12. Les boss ont trois phases (changement à 60 % puis 25 % de PV) et utilisent des salves de projectiles, des ondes de choc, des météores et un rayon balayant. Chaque boss joue avec sa propre ambiance chromatique : Éclipse Cramoisie (vague 4), Nuit d’Airain (vague 8) et Néant Astral (vague 12).
+
+## Pouvoir unique de la partie
+
+Chaque partie tire **un seul pouvoir** au hasard parmi les quatre ci-dessous. Il apparaît sous forme d’orbe sur l’arène au début de la partie : tu ne peux en ramasser qu’un seul, indépendamment des avantages d’univers et des reliques. Une fois récupéré, il reste disponible pour toute la partie via `R` (ou le slot Pouvoir), avec un temps de recharge.
+
+| Pouvoir | Durée | Recharge | Effet |
+| --- | --- | --- | --- |
+| ⌛ Chrono-Ligne | 6 s | 22 s | Fige le temps et les ennemis pendant 6 s. Clique autant de fois que tu veux sur la plateforme pour tracer ton itinéraire ; à la fin des 6 s, tu te déplaces d’un coup sur chaque point et **élimines en one shot** tout ce qui se trouve sur la trajectoire, boucliers inclus. |
+| ⚡ Rafale Cheatée | 5 s | 20 s | Tirs guidés surpuissants à cadence accélérée pendant que tu te déplaces. |
+| ☀ Nova Solaire | 5 s | 22 s | Aura incandescente qui pulvérise les ennemis autour de toi à intervalles réguliers. |
+| ❖ Tempête de Miroirs | 5 s | 20 s | Quatre lames orbitales qui tranchent les ennemis et convertissent les tirs proches en projectiles alliés guidés. |
+
+Pendant Chrono-Ligne, le HUD affiche le chronomètre et le nombre de points cliqués ; si aucun point n’est tracé, le pouvoir se termine sans déplacement.
+
+## Pickups : soins et bonus
+
+Des objets apparaissent régulièrement sur la plateforme, à l’écart des obélisques et des bassins :
+
+| Pickup | Durée sur l’arène | Effet |
+| --- | --- | --- |
+| ✚ Soin | 5 s avant disparition | Rend 18 PV immédiatement au contact. |
+| ✦ Orbe de pouvoir | Jusqu’à récupération | Donne le pouvoir unique de la partie (1 seul par partie). |
+| Bonus | 6 s avant disparition | Applique l’un des effets temporaires ci-dessous. |
+
+| Bonus temporaire | Durée | Effet |
+| --- | --- | --- |
+| ⚔ Surpuissance | 8 s | +60 % de dégâts |
+| ➤ Célérité | 8 s | +45 % de vitesse de déplacement |
+| ⛨ Égide | Immédiat | +2 bouclier |
+| ☀ Éclat Infini | 8 s | Éclat Solaire à 45 % du coût en énergie |
+| ✧ Phase Astrale | 3,5 s | Invulnérabilité complète |
+
+Un compte à rebours s’affiche sous chaque objet et sur les bonus actifs dans le HUD ; les objets clignotent juste avant de disparaître.
+
+## Ennemis
 
 Les PV indiqués sont les valeurs de base. Ils augmentent au fil des vagues.
 
-Ennemi	PV	Comportement
-Sentinelle	64	Charge au corps à corps
-Arbalétrier Astral	58	Tire trois traits en éventail à distance
-Faucheur de Vent	76	Tourne autour de toi, tire puis fonce
-Colosse d'Obsidienne	210	Frappe le sol : onde de choc et salve circulaire
-Prêtre d'Éclipse	105	Salve circulaire puis téléportation
-Gardien de Laiton	155	Bouclier frontal : attaque-le de côté ou de dos
-Tisserand du Crépuscule	118	Crée des failles au sol et lance des tirs à tête chercheuse
-Reliques
+| Ennemi | PV | Comportement |
+| --- | --- | --- |
+| Sentinelle | 64 | Charge au corps à corps |
+| Arbalétrier Astral | 58 | Tire trois traits en éventail à distance |
+| Faucheur de Vent | 76 | Tourne autour de toi, tire puis fonce |
+| Colosse d’Obsidienne | 210 | Frappe le sol : onde de choc et salve circulaire |
+| Prêtre d’Éclipse | 105 | Salve circulaire puis téléportation |
+| Gardien de Laiton | 155 | Bouclier frontal : attaque-le de côté ou de dos (Chrono-Ligne le ignore) |
+| Tisserand du Crépuscule | 118 | Crée des failles au sol et lance des tirs à tête chercheuse |
 
-Trois reliques sont tirées au hasard parmi celles que tu n'as pas encore.
+## Reliques
 
-Relique	Effet
-Lame de Miroir	Les projectiles renvoyés se divisent en 3 traits, avec plus de dégâts
-Cendres du Phénix	L'Élan laisse une traînée de braises
-Cœur d'Airain	Les Parades Parfaites libèrent un arc de foudre
-Aube Double	Le 3e coup du combo lance une onde à longue portée
-Sablier d'Or	Fenêtres de Parade et d'Éclipse élargies, +30 % de gain d'énergie
-Égide Stellaire	Bouclier renouvelé à chaque vague, +20 PV à l'obtention
-Lance Céleste	Plus de portée et de dégâts en mêlée, les critiques soignent 2 PV
-Zéphyr Doré	+1 charge d'Élan, vitesse et recharge améliorées
-Couronne d'Éclipse	Éclat Solaire plus puissant et moins coûteux
-Écho de l'Égide	Chaque Parade libère une onde qui blesse et repousse
-Lance Jumelle	La Lance tire deux traits supplémentaires
-Aube Vampirique	+8 PV tous les 8 ennemis vaincus
-Pendule d'Éclipse	Fenêtre d'Éclipse allongée de 60 %, avec onde étourdissante
-Pluie d'Étoiles	Une étoile filante frappe un ennemi toutes les 6 s
-Sandales de Lumière	Vitesse +25 % pendant environ 2 s après une élimination
-Talents permanents
+Trois reliques sont tirées au hasard parmi celles que tu n’as pas encore.
 
-Ils s'achètent avec les Fragments d'Éclipse dans l'Arbre Astral et restent acquis d'une partie à l'autre.
+| Relique | Effet |
+| --- | --- |
+| Lame de Miroir | Les projectiles renvoyés se divisent en 3 traits, avec plus de dégâts |
+| Cendres du Phénix | L’Élan laisse une traînée de braises |
+| Cœur d’Airain | Les Parades Parfaites libèrent un arc de foudre |
+| Aube Double | Le 3e coup du combo lance une onde à longue portée |
+| Sablier d’Or | Fenêtres de Parade et d’Éclipse élargies, +30 % de gain d’énergie |
+| Égide Stellaire | Bouclier renouvelé à chaque vague, +20 PV à l’obtention |
+| Lance Céleste | Plus de portée et de dégâts en mêlée, les critiques soignent 2 PV |
+| Zéphyr Doré | +1 charge d’Élan, vitesse et recharge améliorées |
+| Couronne d’Éclipse | Éclat Solaire plus puissant et moins coûteux |
+| Écho de l’Égide | Chaque Parade libère une onde qui blesse et repousse |
+| Lance Jumelle | La Lance tire deux traits supplémentaires |
+| Aube Vampirique | +8 PV tous les 8 ennemis vaincus |
+| Pendule d’Éclipse | Fenêtre d’Éclipse allongée de 60 %, avec onde étourdissante |
+| Pluie d’Étoiles | Une étoile filante frappe un ennemi toutes les 6 s |
+| Sandales de Lumière | Vitesse +25 % pendant environ 2 s après une élimination |
 
-Talent	Effet par niveau	Niveaux	Coût du niveau 1
-Vitalité Solaire	+15 PV max	5	100
-Vigueur Astrale	+10 % de dégâts	5	120
-Flux Céleste	Temps de recharge réduits de 8 %	5	150
-Égide Permanente	+1 bouclier au début de chaque vague	3	250
-Résonance du Phénix	+15 % de gain d'Éclat Solaire	5	180
-Maîtrise de l'Éclipse	Éclat Solaire : +12 % de dégâts, +6 % de rayon	4	220
+## Talents permanents
+
+Ils s’achètent avec les Fragments d’Éclipse dans l’Arbre Astral et restent acquis d’une partie à l’autre.
+
+| Talent | Effet par niveau | Niveaux | Coût du niveau 1 |
+| --- | --- | --- | --- |
+| Vitalité Solaire | +15 PV max | 5 | 100 |
+| Vigueur Astrale | +10 % de dégâts | 5 | 120 |
+| Flux Céleste | Temps de recharge réduits de 8 % | 5 | 150 |
+| Égide Permanente | +1 bouclier au début de chaque vague | 3 | 250 |
+| Résonance du Phénix | +15 % de gain d’Éclat Solaire | 5 | 180 |
+| Maîtrise de l’Éclipse | Éclat Solaire : +12 % de dégâts, +6 % de rayon | 4 | 220 |
 
 Le prix augmente à chaque niveau.
 
-Score, fragments et médailles
+## Score, fragments et médailles
 
 Chaque vague terminée rapporte 300 points multipliés par son numéro, en plus des points gagnés au combat.
 
-À la fin d'une partie, les fragments sont calculés ainsi (minimum 6) :
+À la fin d’une partie, les fragments sont calculés ainsi (minimum 6) :
 
-score / 420 (arrondi) + 12 par vague terminée + 35 par boss vaincu + 140 en cas de victoire
-Médaille	Condition
-Maître de Parade	Au moins 5 Parades Parfaites
-Danseur d'Éclipse	Au moins 4 Éclipses
-Sans Égratignure	Aucun PV perdu et au moins 2 vagues terminées
-Série Impériale	Série de 15 ou plus
-Tueur d'Horloger	Au moins 1 boss vaincu
-Solstice Restauré	Victoire
-Options et sauvegarde
+`score / 420 (arrondi) + 12 par vague terminée + 35 par boss vaincu + 140 en cas de victoire`
 
-Le menu Options et Accessibilité permet de régler le volume, d'activer le son, de réduire ou désactiver les secousses d'écran, de réduire les flashs et d'activer la visée assistée au clavier.
+| Médaille | Condition |
+| --- | --- |
+| Maître de Parade | Au moins 5 Parades Parfaites |
+| Danseur d’Éclipse | Au moins 4 Éclipses |
+| Sans Égratignure | Aucun PV perdu et au moins 2 vagues terminées |
+| Série Impériale | Série de 15 ou plus |
+| Tueur d’Horloger | Au moins 1 boss vaincu |
+| Solstice Restauré | Victoire |
 
-La progression (records, fragments, talents, réglages) est enregistrée dans le localStorage du navigateur, sous la clé solstice_save_v1. Effacer les données du site supprime la sauvegarde. Si le stockage est bloqué, le jeu fonctionne, mais rien n'est conservé.
+## Options et sauvegarde
 
-Structure du projet
-Fichier	Rôle
-index.html	Structure de la page : HUD, menus et écrans
-styles.css	Mise en forme et adaptation aux petits écrans
-js/config.js	Constantes, reliques, ennemis, talents, univers et fonctions mathématiques
-js/audio.js	Musique adaptative et effets sonores synthétisés
-js/fx.js	Effets visuels : secousses, ralentis, particules, traces au sol
-js/world.js	Génération du décor, avec mise en cache
-js/sim.js	Logique du jeu : joueur, ennemis, combats, vagues
-js/render.js	Dessin de la scène sur le Canvas
-js/app.js	Boucle principale, entrées, interface et sauvegarde
-Pour les développeurs
+Le menu Options et Accessibilité permet de régler le volume, d’activer le son, de réduire ou désactiver les secousses d’écran, de réduire les flashs et d’activer la visée assistée au clavier.
 
-Ordre de chargement : config, audio, fx, world, sim, render, app. Tous les modules partagent l'objet global SOLSTICE.
+La progression (records, fragments, talents, réglages) est enregistrée dans le `localStorage` du navigateur, sous la clé `solstice_save_v1`. Effacer les données du site supprime la sauvegarde. Si le stockage est bloqué, le jeu fonctionne, mais rien n’est conservé.
 
-Simulation sans navigateur : la logique de jeu est séparée de l'affichage et peut tourner sous Node.js. Depuis la racine du projet :
+## Structure du projet
 
-js
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | Structure de la page : HUD, slot Pouvoir, bandeaux de bonus et pickups, menus et écrans |
+| `styles.css` | Mise en forme et adaptation aux petits écrans |
+| `js/config.js` | Constantes, univers, ambiances de boss, pouvoirs, pickups, bonus, reliques, ennemis, talents et fonctions mathématiques |
+| `js/audio.js` | Musique adaptative et effets sonores synthétisés |
+| `js/fx.js` | Effets visuels : secousses, ralentis, particules, traces au sol |
+| `js/world.js` | Génération du décor par univers, avec mise en cache |
+| `js/sim.js` | Logique du jeu : joueur, ennemis, combats, vagues, pouvoirs, pickups et bonus |
+| `js/render.js` | Dessin de la scène sur le Canvas |
+| `js/app.js` | Boucle principale, entrées (dont clics Chrono-Ligne), interface et sauvegarde |
+
+## Pour les développeurs
+
+Ordre de chargement : `config`, `audio`, `fx`, `world`, `sim`, `render`, `app`. Tous les modules partagent l’objet global `SOLSTICE`.
+
+Simulation sans navigateur : la logique de jeu est séparée de l’affichage et peut tourner sous Node.js. Depuis la racine du projet :
+
+```js
 require('./js/config.js');
 require('./js/world.js');
 require('./js/sim.js');
@@ -197,7 +259,8 @@ const sim = new S.GameSim({ seed: 42 });
 sim.startGame();
 for (let i = 0; i < 600; i++) sim.update(1 / 60, {});
 console.log(sim.getHudSnapshot());
+```
 
-Débogage : dans la console du navigateur, SOLSTICE_APP donne accès à sim, renderer et save.
+Débogage : dans la console du navigateur, `SOLSTICE_APP` donne accès à `sim`, `renderer` et `save`.
 
-Modifier l'équilibrage : la plupart des valeurs sont dans js/config.js. La composition des vagues se trouve au début de js/sim.js.
+Modifier l’équilibrage : la plupart des valeurs sont dans `js/config.js` (`S.POWERS`, `S.PICKUPS`, `S.PICKUP_BONUSES`, `S.UNIVERSES`, `S.RELICS`, `S.TALENTS`). La composition des vagues se trouve au début de `js/sim.js`.

@@ -333,6 +333,23 @@
           });
           break;
         }
+        case 'power_start': {
+          [220, 330, 440, 660, 880].forEach((f, i) => {
+            this._tone(f, f * 1.04, 0.55, 'sawtooth', 0.11, i * 0.06);
+          });
+          break;
+        }
+        case 'power_end': {
+          this._tone(660, 220, 0.45, 'triangle', 0.14);
+          this._tone(880, 440, 0.35, 'sine', 0.09, 0.05);
+          break;
+        }
+        case 'pickup': {
+          [587.33, 880].forEach((f, i) => {
+            this._tone(f, f * 1.02, 0.22, 'sine', 0.12, i * 0.05);
+          });
+          break;
+        }
         case 'step': {
           this._noiseBurst(0.035, 620 * jitter, 'lowpass', 0.045);
           break;
