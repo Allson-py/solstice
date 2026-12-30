@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>SOLSTICE — L'Observatoire d'Éclipse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-root">
+    <canvas id="game-canvas" aria-label="Arène de combat Solstice"></canvas>
+
+    <!-- HUD en jeu (piloté par événements, masqué hors combat) -->
+    <div id="hud" class="hud hidden" aria-hidden="true">
+      <div class="hud-top-left">
+        <div class="vital-card">
+          <div class="vital-row">
+            <div class="hp-bar-wrap" role="progressbar" aria-label="Points de vie">
+              <div id="hp-trail" class="hp-trail"></div>
+              <div id="hp-fill" class="hp-fill"></div>
+              <span id="hp-text" class="hp-text">100 / 100</span>
+            </div>
+            <div id="shield-pips" class="shield-pips" title="Bouclier stellaire"></div>
+          </div>
+          <div class="energy-row">
+            <div class="energy-bar-wrap" role="progressbar" aria-label="Jauge solaire">
+              <div id="energy-fill" class="energy-fill"></div>
+            </div>
+            <span id="energy-label" class="energy-label">ÉCLAT [S]</span>
+          </div>
+          <div class="dash-row">
+            <div id="dash-diamonds" class="dash-diamonds"></div>
+            <div id="relic-strip" class="relic-strip"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div class="wave-badge">
+          <span id="wave-label" class="wave-label">VAGUE 1</span>
+          <span id="enemy-count" class="enemy-count"></span>
+        </div>
+        <div id="universe-chip" class="universe-chip">
+          <span id="universe-name" class="universe-name">I · OBSERVATOIRE SOLAIRE</span>
+          <span id="universe-advantage" class="universe-advantage">☼ Lumière du Zénith</span>
+        </div>
+        <div id="boss-hud" class="boss-hud hidden">
+          <div id="ambiance-tag" class="ambiance-tag hidden">ÉCLIPSE CRAMOISIE</div>
+          <div id="boss-name" class="boss-name">L'HORLOGER DU SOLSTICE</div>
+          <div class="boss-bar-wrap">
+            <div id="boss-trail" class="boss-trail"></div>
+            <div id="boss-fill" class="boss-fill"></div>
+            <div class="boss-phase-ticks">
+              <span style="left: 60%"></span>
+              <span style="left: 25%"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="score-card">
+          <div id="score-val" class="score-val">0</div>
+          <div id="combo-wrap" class="combo-wrap hidden">
+            <span id="combo-mult" class="combo-mult">×1</span>
+            <span id="combo-label" class="combo-label">SÉRIE</span>
+            <div class="combo-timer-bar"><div id="combo-timer-fill"></div></div>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mute-hud" class="icon-btn" type="button" title="Son (M)" aria-label="Activer ou couper le son">♪</button>
+          <button id="btn-pause-hud" class="icon-btn" type="button" title="Pause (Échap)" aria-label="Mettre en pause">❚❚</button>
+        </div>
+      </div>
+
+      <!-- Barre de compétences façon ARPG/MOBA -->
+      <div id="skill-bar" class="skill-bar">
+        <div class="skill-slot" data-skill="move" title="Tap Clic G : Frapper | Maintenir Clic G : Se déplacer">
+          <div class="skill-icon">⚔</div>
+          <div class="skill-key">CLIC G</div>
+          <div class="skill-name">Frappe / Dépl.</div>
+        </div>
+        <div class="skill-slot" id="slot-parry" data-skill="parry" title="Bloquer, renvoyer les tirs et repousser">
+          <div class="skill-cd" id="cd-parry"></div>
+          <div class="skill-icon">⛨</div>
+          <div class="skill-key">D / CLIC D</div>
+          <div class="skill-name">Parer</div>
+        </div>
+        <div class="skill-slot" id="slot-dash" data-skill="dash" title="Élan rapide (traverse les tirs pour Éclipse)">
+          <div class="skill-cd" id="cd-dash"></div>
+          <div class="skill-icon">»</div>
+          <div class="skill-key">A / ESP</div>
+          <div class="skill-name">Élan</div>
+        </div>
+        <div class="skill-slot" id="slot-lance" data-skill="lance" title="Lance astrale perforante longue portée">
+          <div class="skill-cd" id="cd-lance"></div>
+          <div class="skill-icon">➤</div>
+          <div class="skill-key">Z</div>
+          <div class="skill-name">Lance</div>
+        </div>
+        <div class="skill-slot" id="slot-whirl" data-skill="whirl" title="Onde circulaire qui blesse et repousse">
+          <div class="skill-cd" id="cd-whirl"></div>
+          <div class="skill-icon">❂</div>
+          <div class="skill-key">Q</div>
+          <div class="skill-name">Tourbillon</div>
+        </div>
+        <div class="skill-slot skill-ult" id="slot-burst" data-skill="burst" title="Convertit les tirs ennemis en lances dorées">
+          <div class="skill-cd" id="cd-burst"></div>
+          <div class="skill-icon">✹</div>
+          <div class="skill-key">S</div>
+          <div class="skill-name">Éclat</div>
+        </div>
+      </div>
+
+      <!-- Bannière narrative / annonce de vague -->
+      <div id="banner" class="banner hidden">
+        <div id="banner-sub" class="banner-sub"></div>
+        <div id="banner-main" class="banner-main"></div>
+      </div>
+
+      <!-- Contrôles tactiles (visibles uniquement sur écran tactile) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="touch-stick" class="touch-stick">
+          <div id="touch-knob" class="touch-knob"></div>
+        </div>
+        <div class="touch-buttons">
+          <button id="tbtn-burst" class="tbtn tbtn-burst" type="button">ÉCLAT</button>
+          <button id="tbtn-parry" class="tbtn tbtn-parry" type="button">PARER</button>
+          <button id="tbtn-dash" class="tbtn tbtn-dash" type="button">ÉLAN</button>
+          <button id="tbtn-attack" class="tbtn tbtn-attack" type="button">FRAPPE</button>
+          <button id="tbtn-lance" class="tbtn tbtn-lance" type="button">LANCE</button>
+          <button id="tbtn-whirl" class="tbtn tbtn-whirl" type="button">TOURB.</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Écran Titre -->
+    <div id="screen-title" class="overlay screen-title">
+      <div class="title-panel">
+        <div class="emblem">
+          <svg viewBox="0 0 120 120" width="84" height="84" aria-hidden="true">
+            <circle cx="60" cy="60" r="46" fill="none" stroke="#e4b767" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <circle cx="60" cy="60" r="34" fill="none" stroke="#e6cfa8" stroke-width="1"/>
+            <circle cx="60" cy="60" r="20" fill="#181c30" stroke="#ffbe4f" stroke-width="2.5"/>
+            <path d="M60 10 L65 28 L60 22 L55 28 Z M60 110 L65 92 L60 98 L55 92 Z M10 60 L28 55 L22 60 L28 65 Z M110 60 L92 55 L98 60 L92 65 Z" fill="#e4b767"/>
+            <path d="M51 45 A17 17 0 1 0 51 75 A12 12 0 1 1 51 45 Z" fill="#ffbe4f"/>
+          </svg>
+        </div>
+        <h1 class="game-title">SOLSTICE</h1>
+        <p class="game-subtitle">L'Observatoire d'Éclipse</p>
+
+        <div class="title-stats" id="title-stats"></div>
+
+        <div class="menu-stack">
+          <button id="btn-play" class="btn btn-primary" type="button">ENTRER DANS L'ARÈNE</button>
+          <button id="btn-talents-title" class="btn btn-secondary" type="button">ARBRE ASTRAL (TALENTS)</button>
+          <button id="btn-settings-title" class="btn btn-secondary" type="button">OPTIONS &amp; ACCESSIBILITÉ</button>
+        </div>
+
+        <div class="controls-legend">
+          <div class="ctrl-chip"><kbd>Maint. Clic G</kbd><span>Déplacer</span></div>
+          <div class="ctrl-chip"><kbd>Clic G</kbd><span>Frapper</span></div>
+          <div class="ctrl-chip"><kbd>D</kbd>/<kbd>Clic D</kbd><span>Parer &amp; Repousser</span></div>
+          <div class="ctrl-chip"><kbd>A</kbd><span>Élan</span></div>
+          <div class="ctrl-chip"><kbd>Z</kbd><span>Lance</span></div>
+          <div class="ctrl-chip"><kbd>Q</kbd><span>Tourbillon</span></div>
+          <div class="ctrl-chip"><kbd>S</kbd><span>Éclat Solaire</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Arbre Astral (Talents Permanents) -->
+    <div id="screen-talents" class="overlay screen-talents hidden" role="dialog" aria-modal="true" aria-label="Arbre Astral">
+      <div class="modal-wide">
+        <div class="modal-eyebrow">MÉTAPROGRESSION PERMANENTE</div>
+        <h2 class="modal-title">Arbre Astral des Gardiens</h2>
+        <div class="fragments-bar">
+          <span>FRAGMENTS D'ÉCLIPSE : <strong id="fragments-count">0</strong> ✹</span>
+        </div>
+        <div id="talents-grid" class="talents-grid"></div>
+        <div class="menu-stack" style="margin-top: 20px;">
+          <button id="btn-talents-close" class="btn btn-primary" type="button">RETOURNER AU MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Choix de Relique Astrale -->
+    <div id="screen-relic" class="overlay screen-relic hidden" role="dialog" aria-modal="true" aria-label="Choisir une relique">
+      <div class="modal-wide">
+        <div class="modal-eyebrow" id="relic-eyebrow">CYCLE TERMINÉ</div>
+        <h2 class="modal-title">Choisissez une Relique Astrale</h2>
+        <div id="relic-grid" class="relic-grid"></div>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div id="screen-pause" class="overlay screen-pause hidden" role="dialog" aria-modal="true" aria-label="Pause">
+      <div class="modal-card">
+        <div class="modal-eyebrow">SUSPENDU</div>
+        <h2 class="modal-title">Pause</h2>
+        <div class="menu-stack">
+          <button id="btn-resume" class="btn btn-primary" type="button">REPRENDRE</button>
+          <button id="btn-settings-pause" class="btn btn-secondary" type="button">OPTIONS &amp; ACCESSIBILITÉ</button>
+          <button id="btn-restart-pause" class="btn btn-secondary" type="button">RECOMMENCER</button>
+          <button id="btn-quit-pause" class="btn btn-ghost" type="button">MENU PRINCIPAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Options & Accessibilité -->
+    <div id="screen-settings" class="overlay screen-settings hidden" role="dialog" aria-modal="true" aria-label="Options">
+      <div class="modal-card">
+        <div class="modal-eyebrow">PRÉFÉRENCES</div>
+        <h2 class="modal-title">Options &amp; Accessibilité</h2>
+
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Volume audio</span>
+            <input id="opt-volume" type="range" min="0" max="100" step="5" value="70">
+            <span id="opt-volume-val" class="setting-val">70 %</span>
+          </label>
+          <label class="setting-row">
+            <span>Son activé</span>
+            <input id="opt-mute" type="checkbox">
+          </label>
+          <label class="setting-row">
+            <span>Secousses d'écran</span>
+            <select id="opt-shake">
+              <option value="1">100 %</option>
+              <option value="0.5">50 %</option>
+              <option value="0">Désactivé</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Réduire les flashs</span>
+            <input id="opt-reduce-flash" type="checkbox">
+          </label>
+          <label class="setting-row">
+            <span>Visée assistée (clavier)</span>
+            <input id="opt-auto-aim" type="checkbox" checked>
+          </label>
+        </div>
+
+        <div class="menu-stack">
+          <button id="btn-settings-close" class="btn btn-primary" type="button">FERMER</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fin de partie / Victoire -->
+    <div id="screen-gameover" class="overlay screen-gameover hidden" role="dialog" aria-modal="true" aria-label="Fin de partie">
+      <div class="modal-card modal-results">
+        <div class="modal-eyebrow" id="go-eyebrow">ÉCLIPSE TERMINÉE</div>
+        <h2 class="modal-title" id="go-title">Chute du Gardien</h2>
+        <div id="go-record" class="record-badge hidden">NOUVEAU RECORD</div>
+        <div id="go-stats" class="results-grid"></div>
+        <div id="go-medals" class="medals-row"></div>
+        <div class="menu-stack">
+          <button id="btn-retry" class="btn btn-primary" type="button">NOUVELLE TENTATIVE</button>
+          <button id="btn-go-title" class="btn btn-ghost" type="button">MENU PRINCIPAL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts classiques compatibles file:// et HTTP -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
