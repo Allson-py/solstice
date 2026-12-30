@@ -124,7 +124,9 @@ L’Horloger du Solstice apparaît aux vagues 4 et 8, et l’Éclipse Absolue à
 
 ## Pouvoir unique de la partie
 
-Chaque partie tire **un seul pouvoir** au hasard parmi les quatre ci-dessous. Il apparaît sous forme d’orbe sur l’arène au début de la partie : tu ne peux en ramasser qu’un seul, indépendamment des avantages d’univers et des reliques. Une fois récupéré, il reste disponible pour toute la partie via `R` (ou le slot Pouvoir), avec un temps de recharge.
+Chaque partie propose **Chrono-Ligne** comme pouvoir unique (indépendamment des avantages d’univers et des reliques). Il apparaît sous forme d’orbe au début de la partie : tu ne peux en ramasser qu’un seul. Une fois récupéré, il reste disponible pour toute la partie via `R` (ou le slot Pouvoir), avec un temps de recharge de 22 s.
+
+Les trois autres pouvoirs ci-dessous sont des variantes jouables pour tester d’autres styles, activables via un paramètre d’URL (`?power=cheat_volley`, `?power=solar_nova`, `?power=mirror_storm`).
 
 | Pouvoir | Durée | Recharge | Effet |
 | --- | --- | --- | --- |

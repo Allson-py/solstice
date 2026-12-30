@@ -243,7 +243,9 @@
           save.fragments -= cost;
           save.talents[t.id] = lvl + 1;
           persistSave(save);
-          sim.setTalents(save.talents);
+  sim.setTalents(save.talents);
+  const powerParam = new URLSearchParams(global.location.search).get('power');
+  if (powerParam) sim.forcedPower = S.powerForId(powerParam);
           S.Audio.unlock();
           S.Audio.play('talent');
           renderTalents();

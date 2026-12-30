@@ -236,7 +236,7 @@
       this.reset();
       if (this.fx) this.fx.reset();
       this.mode = 'playing';
-      this.runPower = S.POWERS[Math.floor(this.rng() * S.POWERS.length)];
+      this.runPower = this.forcedPower || S.POWERS[0];
       this.runPowerClaimed = false;
       this.powerOfferTimer = 1.0;
       this.startWave(1);
