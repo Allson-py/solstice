@@ -131,7 +131,7 @@
         if (!sq.telegraphed) continue;
         const t = 1 - S.Math.clamp(sq.timer / 0.45, 0, 1);
         ctx.save();
-        ctx.strokeStyle = sq.type === 'boss' ? (sq.variant === 'eclipse' ? '#e879f9' : '#ffbe4f') : '#ff6e3b';
+        ctx.strokeStyle = sq.type === 'boss' ? S.BOSSES[sq.variant].color : (sq.champion ? '#ffd984' : '#ff6e3b');
         ctx.lineWidth = 3;
         ctx.globalAlpha = 0.8;
         ctx.beginPath();
@@ -786,10 +786,10 @@
 
     _drawBossBeams(ctx, e, time) {
       if (e.sweepTelegraph <= 0 && !e.sweepActive) return;
-      const ecl = e.variant === 'eclipse';
-      const beamCount = e.phase >= 2 ? 2 : 1;
+      const ecl = e.variant === 'eclipse' || e.variant === 'prisme';
+      const beamCount = S.bossBeamCount(e);
       for (let i = 0; i < beamCount; i++) {
-        const a = e.clockAngle + i * Math.PI;
+        const a = e.clockAngle + (i / beamCount) * Math.PI * 2;
         ctx.save();
         ctx.translate(e.x, e.y);
         ctx.rotate(a);

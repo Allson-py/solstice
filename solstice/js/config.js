@@ -328,7 +328,7 @@
       id: 'observatoire',
       roman: 'I',
       name: 'Observatoire Solaire',
-      waves: [1, 3],
+      waves: [1, 4],
       advantage: {
         id: 'zenith_light',
         icon: '☼',
@@ -352,7 +352,7 @@
       id: 'jardin',
       roman: 'II',
       name: 'Jardin des Étoiles',
-      waves: [4, 6],
+      waves: [5, 8],
       advantage: {
         id: 'astral_sap',
         icon: '✿',
@@ -376,7 +376,7 @@
       id: 'abysse',
       roman: 'III',
       name: 'Abysse de Cristal',
-      waves: [7, 9],
+      waves: [9, 12],
       advantage: {
         id: 'abyssal_echo',
         icon: '◈',
@@ -400,7 +400,7 @@
       id: 'forge',
       roman: 'IV',
       name: 'Forge de l’Éclipse',
-      waves: [10, 12],
+      waves: [13, 16],
       advantage: {
         id: 'brass_fire',
         icon: '⚒',
@@ -429,11 +429,16 @@
       sun: [255, 90, 50], tint: [120, 20, 26], shaft: 'rgba(255,110,59,', shaftRGB: [255, 110, 59],
     },
     8: {
-      name: 'NUIT D’AIRAIN',
-      skyTop: [22, 12, 36], skyMid: [56, 26, 62], skyHorizon: [112, 52, 46],
-      sun: [255, 180, 90], tint: [86, 28, 70], shaft: 'rgba(255,190,100,', shaftRGB: [255, 190, 100],
+      name: 'FLORAISON FUNESTE',
+      skyTop: [6, 26, 34], skyMid: [24, 48, 62], skyHorizon: [104, 38, 82],
+      sun: [244, 150, 200], tint: [70, 20, 62], shaft: 'rgba(150,255,220,', shaftRGB: [150, 255, 220],
     },
     12: {
+      name: 'NUIT PRISMATIQUE',
+      skyTop: [6, 10, 34], skyMid: [20, 28, 84], skyHorizon: [58, 60, 140],
+      sun: [170, 200, 255], tint: [30, 34, 110], shaft: 'rgba(150,180,255,', shaftRGB: [150, 180, 255],
+    },
+    16: {
       name: 'NÉANT ASTRAL',
       skyTop: [6, 4, 20], skyMid: [28, 10, 54], skyHorizon: [72, 18, 104],
       sun: [232, 121, 249], tint: [96, 18, 132], shaft: 'rgba(192,132,252,', shaftRGB: [192, 132, 252],

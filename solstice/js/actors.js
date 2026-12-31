@@ -501,6 +501,18 @@
   S.drawEnemyBody = function (ctx, e, time, vis) {
     if (e.type === 'boss') { drawBoss(ctx, e, time); return; }
     const k = (e.r / 20) * vis;
+    if (e.champion) {
+      // Champion : halo doré et couronne de rayons
+      S.glow(ctx, 0, 0, e.r * vis * 2.3, '#ffc94f', 0.75);
+      ctx.save();
+      ctx.rotate(time * 0.8);
+      for (let i = 0; i < 8; i++) {
+        ctx.rotate(TAU / 8);
+        poly(ctx, [e.r * vis * 1.32, -4, e.r * vis * 1.62, 0, e.r * vis * 1.32, 4]);
+        paint(ctx, '#ffe39a', INK, 1.2);
+      }
+      ctx.restore();
+    }
     const flash = e.hitFlash > 0 ? '#fff6e5' : null;
     ctx.save();
     ctx.rotate(e.angle);
@@ -531,11 +543,45 @@
   };
 
   /* ==================== LES BOSS ==================== */
+  const BOSS_SKIN = {
+    floraison: { hi: '#e6fff4', mid: '#4fb59a', lo: '#123f3c', edge: '#9ff5dc', glows: ['#5eead4', '#f472b6'], face: ['#27564f', '#10302f', '#061716'], hand: '#ffe3f1' },
+    prisme: { hi: '#f2f6ff', mid: '#7f97e6', lo: '#232a6b', edge: '#c3d2ff', glows: ['#93b4ff', '#c084fc'], face: ['#2c3578', '#141a44', '#070a20'], hand: '#ffffff' },
+  };
+
+  // Parure de chaque gardien, dessinée derrière le cadran
+  function petals(ctx, r, C, spin, time) {
+    for (const [n, len, wide, dir, tone] of [[8, 40, 17, 0.5, '#d9508f'], [8, 27, 13, -0.35, C.mid]]) {
+      for (let i = 0; i < n; i++) {
+        ctx.save();
+        ctx.rotate((i / n) * TAU + spin * dir);
+        const l = r + len + Math.sin(time * 2.2 + i) * 4;
+        ctx.beginPath(); ctx.moveTo(r - 8, -6);
+        ctx.quadraticCurveTo(r + len * 0.45, -wide, l, 0);
+        ctx.quadraticCurveTo(r + len * 0.45, wide, r - 8, 6);
+        ctx.closePath();
+        paint(ctx, tone, INK, 2);
+        ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(l - 9, 0); paint(ctx, null, C.hi, 1.4);
+        ctx.restore();
+      }
+    }
+  }
+
+  function shards(ctx, r, C, spin, time) {
+    for (let i = 0; i < 9; i++) {
+      ctx.save();
+      ctx.rotate((i / 9) * TAU + spin * 0.45);
+      const l = r + (i % 3 === 0 ? 46 : 30) + Math.sin(time * 1.8 + i * 1.7) * 4;
+      poly(ctx, [r - 4, -11, r + 12, -13, l, 0, r + 12, 13, r - 4, 11]); paint(ctx, C.mid, INK, 2);
+      poly(ctx, [r - 4, -11, r + 12, -13, l, 0, r - 4, 0]); paint(ctx, C.hi);
+      ctx.restore();
+    }
+  }
+
   function drawBoss(ctx, e, time) {
     const ecl = e.variant === 'eclipse';
     const rage = e.phase === 3;
     const r = e.r;
-    const C = ecl
+    const C = BOSS_SKIN[e.variant] ? { ...BOSS_SKIN[e.variant], glow: BOSS_SKIN[e.variant].glows[rage ? 1 : 0] } : ecl
       ? { hi: '#ffd9ff', mid: '#b266e0', lo: '#3b1466', edge: '#f0abfc', glow: rage ? '#a855f7' : '#e879f9', face: ['#3a1d5c', '#170a2b', '#07030f'], hand: '#fdf0ff' }
       : { hi: '#fff3bf', mid: '#d69a45', lo: '#5e3816', edge: '#ffce6b', glow: rage ? '#ff4d2e' : '#ffae3d', face: ['#5b3a4a', '#2c1a29', '#110910'], hand: '#fff6cf' };
     const spin = time * (rage ? 0.9 : 0.45);
@@ -544,7 +590,9 @@
 
     S.glow(ctx, 0, 0, r * (2.15 + Math.sin(time * 3) * 0.08), C.glow, ecl ? 0.6 : 0.42);
 
-    if (ecl) {
+    if (e.variant === 'floraison') petals(ctx, r, C, spin, time);
+    else if (e.variant === 'prisme') shards(ctx, r, C, spin, time);
+    else if (ecl) {
       // Couronne solaire : flammes derrière le disque noir
       ctx.save();
       for (let i = 0; i < 20; i++) {

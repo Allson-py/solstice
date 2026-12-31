@@ -464,8 +464,8 @@
   }
 
   function openRelicScreen(payload) {
-    dom.relicEyebrow.textContent = payload.wave === 4
-      ? 'CYCLE I VAINCU — PRÉPAREZ L’ÉCLIPSE'
+    dom.relicEyebrow.textContent = S.ambianceForWave(payload.wave)
+      ? `GARDIEN VAINCU — CAP SUR ${S.universeForWave(payload.wave + 1).name.toUpperCase()}`
       : `VAGUE ${payload.wave} TERMINÉE`;
     dom.relicGrid.innerHTML = '';
     payload.choices.forEach((relic, idx) => {
@@ -910,6 +910,15 @@
     });
 
     global.requestAnimationFrame(frame);
+  }
+
+  // Une ancienne version en ligne installait un mode hors ligne qui bloque les mises à jour : on le retire
+  if ('serviceWorker' in navigator && global.isSecureContext && global.location.protocol !== 'file:') {
+    navigator.serviceWorker.getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .then(() => caches.keys())
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('solstice-')).map((k) => caches.delete(k))))
+      .catch(() => {});
   }
 
   document.querySelectorAll('[data-icon]').forEach((el) => {

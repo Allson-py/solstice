@@ -4,26 +4,62 @@
 
   const S = global.SOLSTICE;
 
+  /*
+   * Seize vagues : quatre univers de quatre vagues, chacun fermé par son propre boss.
+   * Une vague se joue en assauts successifs ; le suivant arrive quand le terrain se vide, ou d'office après ASSAULT_DELAY.
+   * `reaper*` désigne un champion : plus résistant, plus fort, il lâche un bonus en tombant.
+   */
   const WAVE_TEMPLATES = [
-    // Cycle I : Montée en puissance rapide & lisible
-    { label: 'VAGUE 1', sub: 'L’ÉVEIL DE L’ASTROLABE', groups: [['sentinel', 2], ['crossbow', 1]] },
-    { label: 'VAGUE 2', sub: 'LES GARDIENS DU SEUIL', groups: [['sentinel', 2], ['crossbow', 2], ['reaper', 1]] },
-    { label: 'VAGUE 3', sub: 'ÉCHO DES PRISMES', groups: [['colossus', 1], ['crossbow', 2], ['reaper', 2], ['priest', 1]] },
-    { label: 'VAGUE 4', sub: 'GARDIEN DU CYCLE I', groups: [['boss', 1]], boss: true },
-    // Cycle II : Éclipse profonde & finale
-    { label: 'VAGUE 5', sub: 'CYCLE II — CENDRES D’OR', groups: [['sentinel', 3], ['priest', 2], ['reaper', 2]] },
-    { label: 'VAGUE 6', sub: 'LA GARDE D’OBSIDIENNE', groups: [['colossus', 2], ['crossbow', 3], ['priest', 1]] },
-    { label: 'VAGUE 7', sub: 'CRÉPUSCULE ÉCARLATE', groups: [['colossus', 2], ['reaper', 3], ['priest', 2], ['crossbow', 2]] },
-    { label: 'VAGUE 8', sub: 'FINALE — SOLSTICE BRISÉ', groups: [['boss', 1], ['crossbow', 2]], boss: true },
-    // Cycle III : Laiton & Encre
-    { label: 'VAGUE 9', sub: 'CYCLE III — LAITON & ENCRE', groups: [['warden', 2], ['hexer', 2], ['crossbow', 2], ['reaper', 2]] },
-    { label: 'VAGUE 10', sub: 'LE SIÈGE DES MÉMOIRES', groups: [['warden', 2], ['colossus', 2], ['hexer', 2], ['priest', 2]] },
-    { label: 'VAGUE 11', sub: 'COURONNE DE LA NUIT', groups: [['warden', 3], ['hexer', 3], ['colossus', 2], ['reaper', 3], ['priest', 2]] },
-    { label: 'VAGUE 12', sub: 'FINALE — ÉCLIPSE ABSOLUE', groups: [['boss', 1], ['hexer', 2]], boss: true, bossVariant: 'eclipse' },
-  ];
+    // I. Observatoire Solaire : une notion nouvelle par vague
+    { sub: 'L’ÉVEIL DE L’ASTROLABE', assauts: [[['sentinel', 2]], [['sentinel', 1], ['crossbow', 1]]] },
+    { sub: 'LES VEILLEURS DU SEUIL', assauts: [[['crossbow', 2]], [['sentinel', 2], ['crossbow', 1]]] },
+    { sub: 'LE VENT SE LÈVE', assauts: [[['reaper', 2]], [['sentinel', 2], ['crossbow', 1]], [['reaper', 2], ['crossbow', 1]]] },
+    { sub: 'GARDIEN DE L’OBSERVATOIRE', boss: 'horloger' },
+    // II. Jardin des Étoiles : prêtres, colosses, premier champion
+    { sub: 'CENDRES D’OR', assauts: [[['priest', 1], ['sentinel', 3]], [['priest', 1], ['crossbow', 2], ['sentinel', 2]]] },
+    { sub: 'RACINES D’OBSIDIENNE', assauts: [[['colossus', 1], ['reaper', 2]], [['colossus', 1], ['crossbow', 2], ['reaper', 2]]] },
+    { sub: 'LA GRANDE NUÉE', assauts: [[['reaper', 3], ['sentinel', 1]], [['reaper', 3], ['priest', 1], ['crossbow', 1]], [['reaper*', 1], ['colossus', 1], ['crossbow', 2]]] },
+    { sub: 'GARDIENNE DU JARDIN', boss: 'floraison', escort: [['crossbow', 2]] },
+    // III. Abysse de Cristal : pièges, pavois, attaques croisées
+    { sub: 'LES TOILES DU CRÉPUSCULE', assauts: [[['hexer', 1], ['sentinel', 3]], [['hexer', 2], ['reaper', 2]], [['priest', 1], ['crossbow', 2]]] },
+    { sub: 'MURAILLES DE LAITON', assauts: [[['warden', 2], ['crossbow', 1]], [['warden', 1], ['crossbow', 3], ['priest', 1]], [['colossus', 1], ['reaper', 2]]] },
+    { sub: 'LE CHŒUR ABYSSAL', assauts: [[['priest', 2], ['hexer', 1]], [['colossus', 2], ['reaper', 2]], [['priest*', 1], ['warden', 1], ['hexer', 1], ['crossbow', 1]]] },
+    { sub: 'GARDIEN DE L’ABYSSE', boss: 'prisme', escort: [['hexer', 1], ['crossbow', 1]] },
+    // IV. Forge de l'Éclipse : tout ce qui précède, combiné et sans répit
+    { sub: 'LE FEU SOUS L’AIRAIN', assauts: [[['warden', 2], ['reaper', 3]], [['colossus', 2], ['crossbow', 3]], [['hexer', 2], ['sentinel', 3], ['priest', 1]]] },
+    { sub: 'LA MEUTE ÉCARLATE', assauts: [[['reaper', 5], ['crossbow', 1]], [['reaper*', 1], ['hexer', 2], ['priest', 2]], [['reaper*', 1], ['colossus', 2], ['reaper', 3]]] },
+    { sub: 'LE DERNIER REMPART', assauts: [[['warden', 2], ['hexer', 2], ['crossbow', 3]], [['colossus*', 1], ['priest', 2], ['reaper', 4]], [['warden*', 1], ['priest*', 1], ['warden', 1], ['hexer', 2], ['reaper', 3]]] },
+    { sub: 'LE SOLSTICE SANS FIN', boss: 'eclipse', escort: [['hexer', 2]] },
+  ].map((w, i) => ({ label: `VAGUE ${i + 1}`, ...w }));
 
-  // Chaque boss est nettement plus coriace que le précédent
-  const BOSS_HP_SCALE = { 4: 1.6, 8: 2.6, 12: 3.8 };
+  const ASSAULT_DELAY = 13;
+
+  // Montée en puissance à chaque vague franchie : PV, dégâts et cadence de tous les ennemis.
+  // Les PV accélèrent (hpCurve), car les reliques du joueur se multiplient entre elles.
+  const RAMP = { hp: 0.16, hpCurve: 0.055, damage: 0.11, tempo: 0.06 };
+  // Un boss étourdi résiste ensuite à tout nouvel étourdissement pendant ce délai (secondes, par univers)
+  const BOSS_POISE = { horloger: 1.5, floraison: 4, prisme: 5, eclipse: 6 };
+  const CHAMPION = { hp: 2.4, damage: 1.25 };
+
+  // Chaque boss a sa signature et sa force de frappe (`might`) ; `cycle` est joué en phase 1 et 2, `fury` en phase 3
+  const BOSSES = {
+    horloger: {
+      name: 'L’HORLOGER DU SOLSTICE', hp: 2600, might: 0.6, color: '#ffbe4f', shot: '#ff6e3b', summon: 'sentinel',
+      cycle: ['fan', 'quake', 'sweep'], fury: ['fan', 'quake', 'sweep', 'fan'],
+    },
+    floraison: {
+      name: 'LA ROSACE ASTRALE', hp: 9000, might: 1, color: '#5eead4', shot: '#f472b6', summon: 'priest',
+      cycle: ['petals', 'fan', 'quake'], fury: ['petals', 'quake', 'petals', 'fan', 'sweep'],
+    },
+    prisme: {
+      name: 'LE PRISME ABYSSAL', hp: 17000, might: 0.95, color: '#93b4ff', shot: '#a78bfa', summon: 'warden',
+      cycle: ['wall', 'sweep', 'crown'], fury: ['wall', 'crown', 'sweep', 'quake'],
+    },
+    eclipse: {
+      name: 'L’ÉCLIPSE ABSOLUE', hp: 36000, might: 1.5, color: '#e879f9', shot: '#c084fc', summon: 'hexer',
+      cycle: ['crown', 'quake', 'sweep', 'petals', 'fan'], fury: ['wall', 'petals', 'sweep', 'crown', 'quake'],
+    },
+  };
   // Chrono-Ligne élimine les ennemis normaux, mais n'entame un boss que de cette part de ses PV max
   const CHRONO_BOSS_RATIO = 0.25;
 
@@ -177,6 +213,7 @@
       this.hazards = [];   // flaques de feu du Phénix, zones de météores boss, rifts
       this.starfallTimer = 6;
       this.spawnQueue = [];
+      this.assaults = [];      // assauts de la vague pas encore entrés
       this.nextId = 1;
 
       this.score = 0;
@@ -267,26 +304,13 @@
       this.player.maxShield = shield;
       this.player.shield = shield;
 
-      // Construction de la file d'apparition avec télégraphe d'arrivée
-      let delay = 0.5;
-      for (const [type, count] of tpl.groups) {
-        for (let i = 0; i < count; i++) {
-          const pos = this._pickSpawnPos(type === 'boss');
-          this.spawnQueue.push({
-            type,
-            x: pos.x,
-            y: pos.y,
-            variant: type === 'boss' ? (tpl.bossVariant || null) : null,
-            timer: type === 'boss' ? 0.65 : delay,
-            telegraphed: false,
-          });
-          delay += type === 'boss' ? 0.5 : 0.28;
-        }
-      }
+      // Le premier assaut entre tout de suite ; les suivants attendent dans `assaults`
+      this.assaults = tpl.boss ? [[['boss', 1], ...(tpl.escort || [])]] : tpl.assauts.map((a) => a);
+      this.assaultCount = this.assaults.length;
+      this._launchAssault(tpl.boss);
 
-      this.eclipseTarget = tpl.boss
-        ? (tpl.bossVariant === 'eclipse' ? 1.0 : (waveNum >= 8 ? 0.88 : 0.72))
-        : (waveNum >= 9 ? 0.62 : (waveNum >= 5 ? 0.42 : 0.08));
+      const uniIndex = S.UNIVERSES.indexOf(this.universe);
+      this.eclipseTarget = tpl.boss ? [0.72, 0.84, 0.93, 1][uniIndex] : [0.08, 0.38, 0.6, 0.76][uniIndex];
       this.waveDelay = 0;
       this.starfallTimer = 6;
 
@@ -304,6 +328,28 @@
       });
       this._emit('universe', { universe: this.universe, ambiance: this.ambiance });
       this._emit('hud_sync', this.getHudSnapshot());
+    }
+
+    // Fait entrer l'assaut suivant, chaque arrivée étant télégraphée
+    _launchAssault(bossVariant = null) {
+      const groups = this.assaults.shift();
+      this.assaultTimer = ASSAULT_DELAY;
+      let delay = 0.5;
+      for (const [name, count] of groups) {
+        const champion = name.endsWith('*');
+        const type = champion ? name.slice(0, -1) : name;
+        const isBoss = type === 'boss';
+        for (let i = 0; i < count; i++) {
+          const pos = this._pickSpawnPos(isBoss);
+          this.spawnQueue.push({
+            type, x: pos.x, y: pos.y, champion,
+            variant: isBoss ? bossVariant : null,
+            timer: isBoss ? 0.65 : delay,
+            telegraphed: false,
+          });
+          delay += isBoss ? 0.5 : 0.28;
+        }
+      }
     }
 
     _pickSpawnPos(isBoss) {
@@ -324,24 +370,30 @@
       return { x: 0, y: -260 };
     }
 
-    _spawnEnemy(type, x, y, variant = null) {
+    _spawnEnemy(type, x, y, variant = null, champion = false) {
       const def = S.ENEMIES[type];
-      const waveScale = 1 + Math.max(0, this.wave - 1) * 0.12;
-      const hp = Math.round(def.hp * (type === 'boss' ? BOSS_HP_SCALE[this.wave] || waveScale : waveScale));
+      const boss = type === 'boss' ? BOSSES[variant] : null;
+      const step = this.wave - 1;
+      const waveScale = 1 + step * RAMP.hp + step * step * RAMP.hpCurve;
+      const hp = boss ? boss.hp : Math.round(def.hp * waveScale * (champion ? CHAMPION.hp : 1));
+      const color = boss ? boss.color : def.color;
       const e = {
         id: this.nextId++,
         type,
         variant,
-        name: variant === 'eclipse' ? 'L’ÉCLIPSE ABSOLUE' : def.name,
+        champion,
+        volley: null,
+        poise: 0,
+        name: boss ? boss.name : def.name,
         x, y,
         vx: 0, vy: 0,
         r: def.radius,
         hp,
         maxHp: hp,
         speed: def.speed,
-        damage: def.damage,
-        score: def.score,
-        color: variant === 'eclipse' ? '#e879f9' : def.color,
+        damage: Math.round(def.damage * (champion ? CHAMPION.damage : 1)),
+        score: def.score * (champion ? 3 : 1),
+        color,
         angle: Math.atan2(this.player.y - y, this.player.x - x),
         state: 'idle',
         stateTimer: 0.45 + this.rng() * 0.55,
@@ -364,8 +416,9 @@
         animTime: this.rng() * 10,
       };
       this.enemies.push(e);
-      this._fxRing(x, y, 8, def.radius * 2.4, def.color, 3, 0.36);
-      this._fxBurst(x, y, 10, { color: def.color, speedMin: 50, speedMax: 150, lifeMax: 0.42 });
+      this._fxRing(x, y, 8, def.radius * 2.4, color, 3, 0.36);
+      if (champion) this._fxText(x, y - 46, 'CHAMPION', '#ffd984', 17, 1.2);
+      this._fxBurst(x, y, 10, { color, speedMin: 50, speedMax: 150, lifeMax: 0.42 });
       return e;
     }
 
@@ -773,8 +826,18 @@
             this._fxRing(sq.x, sq.y, 48, 8, this.universe.accent, 2.5, 0.45);
           }
           if (sq.timer <= 0) {
-            this._spawnEnemy(sq.type, sq.x, sq.y, sq.variant);
+            this._spawnEnemy(sq.type, sq.x, sq.y, sq.variant, sq.champion);
             this.spawnQueue.splice(i, 1);
+          }
+        }
+
+        if (this.assaults.length > 0 && this.spawnQueue.length === 0) {
+          this.assaultTimer -= dt;
+          if (this.enemies.length <= (this.wave >= 9 ? 2 : 1) || this.assaultTimer <= 0) {
+            this._launchAssault();
+            const last = this.assaults.length === 0;
+            this._fxText(0, -120, last ? 'DERNIER ASSAUT' : `ASSAUT ${this.assaultCount - this.assaults.length}`, this.universe.accent, 22, 1.3);
+            this._sfx('telegraph');
           }
         }
 
@@ -822,7 +885,7 @@
       }
 
       // Vérification de fin de vague
-      if (this.enemies.length === 0 && this.spawnQueue.length === 0) {
+      if (this.enemies.length === 0 && this.spawnQueue.length === 0 && this.assaults.length === 0) {
         this.waveDelay += dt;
         if (this.waveDelay >= 1.15) {
           this.stats.wavesCleared = Math.max(this.stats.wavesCleared, this.wave);
@@ -1488,12 +1551,23 @@
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         const e = this.enemies[i];
         e.animTime += dt;
+        // Cadence : le temps entre deux attaques se resserre au fil des vagues
+        if (e.stagger <= 0) e.attackCooldown -= dt * (this.wave - 1) * RAMP.tempo;
         e.hitFlash = Math.max(0, e.hitFlash - dt);
 
         if (e.burnTimer > 0) {
           e.burnTimer -= dt;
           if (Math.random() < dt * 8) {
             this._fxBurst(e.x, e.y, 1, { color: '#ff7a33', speedMin: 20, speedMax: 60, lifeMax: 0.28 });
+          }
+        }
+
+        if (e.type === 'boss') {
+          if (e.poise > 0) {
+            e.poise -= dt;
+            e.stagger = 0;
+          } else if (e.stagger > 0 && e.stagger <= dt) {
+            e.poise = BOSS_POISE[e.variant];
           }
         }
 
@@ -1797,6 +1871,7 @@
     }
 
     _aiBoss(e, dt, d, nx, ny) {
+      const def = BOSSES[e.variant];
       const hpPct = e.hp / e.maxHp;
       const newPhase = hpPct <= 0.25 ? 3 : (hpPct <= 0.6 ? 2 : 1);
       if (newPhase > e.phase) {
@@ -1805,13 +1880,11 @@
         this._sfx('boss_horn');
         this._shake(0.65);
         this._flash('#ff6e3b', 0.32);
-        const phColor = e.variant === 'eclipse' ? '#e879f9' : '#ffbe4f';
-        this._fxRing(e.x, e.y, 30, 360, phColor, 7, 0.65);
-        this._fxText(e.x, e.y - 68, `PHASE ${newPhase}`, phColor, 24, 1.3);
-        if (newPhase === 2 && this.enemies.length < 4) {
-          const summon = e.variant === 'eclipse' ? 'hexer' : 'sentinel';
-          this._spawnEnemy(summon, -240, -140);
-          this._spawnEnemy(summon, 240, -140);
+        this._fxRing(e.x, e.y, 30, 360, def.color, 7, 0.65);
+        this._fxText(e.x, e.y - 68, `PHASE ${newPhase}`, def.color, 24, 1.3);
+        if (this.enemies.length < 4 && (newPhase === 2 || this.wave >= 12)) {
+          this._spawnEnemy(def.summon, -240, -140);
+          this._spawnEnemy(def.summon, 240, -140);
         }
       }
 
@@ -1821,7 +1894,7 @@
       e.vx = S.Math.lerp(e.vx, (targetX - e.x) * 1.1, dt * 3);
       e.vy = S.Math.lerp(e.vy, (targetY - e.y) * 1.1, dt * 3);
 
-      // Aiguille d'horloge balayante (laser doré télégraphé)
+      // Aiguilles balayantes (rayon télégraphé)
       if (e.sweepTelegraph > 0) {
         e.sweepTelegraph -= dt;
         if (e.sweepTelegraph <= 0) {
@@ -1830,130 +1903,107 @@
           this._sfx('boss_horn');
         }
       } else if (e.sweepActive) {
-        e.clockSpeed = (e.phase === 3 ? 1.25 : (e.phase === 2 ? 0.98 : 0.72)) * e.sweepDir;
+        e.clockSpeed = (e.phase === 3 ? 1.15 : (e.phase === 2 ? 0.98 : 0.72)) * e.sweepDir;
         e.clockAngle += e.clockSpeed * dt;
         e.stateTimer -= dt;
-        const beamCount = e.phase >= 2 ? 2 : 1;
-        for (let bi = 0; bi < beamCount; bi++) {
-          const ba = e.clockAngle + bi * Math.PI;
-          this._checkBossBeam(e, ba);
-        }
+        const beams = S.bossBeamCount(e);
+        for (let i = 0; i < beams; i++) this._checkBossBeam(e, e.clockAngle + (i / beams) * Math.PI * 2);
         if (e.stateTimer <= 0) e.sweepActive = false;
       }
 
-      // Cycle d'attaques variées
-      e.attackCooldown -= dt;
-      if (e.attackCooldown <= 0 && e.variant === 'eclipse') {
-        this._bossEclipseAttack(e);
-      } else if (e.attackCooldown <= 0) {
-        e.bossPattern = (e.bossPattern + 1) % 3;
-        const aim = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+      // Attaques étalées dans le temps : pétales en spirale, second mur
+      if (e.volley) {
+        e.volley.timer -= dt;
+        if (e.volley.timer <= 0) this._bossVolley(e, def);
+      }
 
-        if (e.bossPattern === 0) {
-          // Salve éventail avec un ORBE-CLÉ doré renvoyable (gros stagger !)
-          const n = e.phase === 3 ? 7 : 5;
-          const mid = Math.floor(n / 2);
-          for (let k = 0; k < n; k++) {
-            const off = (k - mid) * 0.2;
-            const isKey = k === mid;
-            const b = this._spawnEnemyBullet(
-              e, e.x, e.y, aim + off,
-              isKey ? 260 : 295,
-              isKey ? 16 : 12,
-              isKey ? '#fff0a6' : '#ff6e3b',
-              isKey ? 12 : 8
-            );
-            if (isKey) b.keyOrb = true;
-          }
-          e.attackCooldown = e.phase === 3 ? 1.45 : 2.05;
-        } else if (e.bossPattern === 1) {
-          // Onde de choc + météores télégraphés en phase 2/3
-          this.shockwaves.push({
-            x: e.x, y: e.y, r: 44, maxR: 480, speed: e.phase === 3 ? 285 : 240, damage: 20, color: '#ffbe4f', hitPlayer: false,
-          });
-          const meteors = e.phase === 3 ? 4 : (e.phase === 2 ? 2 : 1);
-          for (let m = 0; m < meteors; m++) {
-            const mx = this.player.x + (this.rng() - 0.5) * (m === 0 ? 30 : 260);
-            const my = this.player.y + (this.rng() - 0.5) * (m === 0 ? 30 : 260);
-            this.hazards.push({
-              type: 'meteor', x: mx, y: my, r: 62, life: 1.05, maxLife: 1.05, damage: 22,
-            });
-          }
-          e.attackCooldown = e.phase === 3 ? 1.65 : 2.3;
-        } else if (!e.sweepActive && e.sweepTelegraph <= 0) {
-          // Lance le balayage des aiguilles
-          e.clockAngle = aim + 0.9;
-          e.sweepDir = this.rng() > 0.5 ? 1 : -1;
-          e.sweepTelegraph = 0.95;
-          e.attackCooldown = e.phase === 3 ? 2.4 : 3.2;
-        } else {
-          // Spirale d'orbes avec orbe-clé
-          const count = e.phase === 3 ? 12 : 8;
-          for (let k = 0; k < count; k++) {
-            const a = (k / count) * Math.PI * 2 + e.animTime;
-            const b = this._spawnEnemyBullet(e, e.x, e.y, a, 215, 12, k === 0 ? '#fff0a6' : '#e879f9', k === 0 ? 11 : 8);
-            if (k === 0) b.keyOrb = true;
-          }
-          e.attackCooldown = 1.9;
-        }
+      e.attackCooldown -= dt;
+      if (e.attackCooldown <= 0) {
+        const list = e.phase === 3 ? def.fury : def.cycle;
+        e.bossPattern = (e.bossPattern + 1) % list.length;
+        this._bossAttack(e, def, list[e.bossPattern]);
       }
     }
 
-    _bossEclipseAttack(e) {
-      e.bossPattern = (e.bossPattern + 1) % 3;
-      const aim = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+    _bossShot(e, angle, speed, damage, color, isKey = false) {
+      const b = this._spawnEnemyBullet(e, e.x, e.y, angle, speed, Math.round(damage * BOSSES[e.variant].might), isKey ? '#fff0a6' : color, isKey ? 12 : 8);
+      if (isKey) b.keyOrb = true;
+    }
 
-      if (e.bossPattern === 0) {
-        // Double couronne d'éclipses, avec un orbe-clé dans chaque anneau
-        const outer = e.phase === 3 ? 12 : 9;
-        for (let k = 0; k < outer; k++) {
-          const a = (k / outer) * Math.PI * 2 + e.animTime;
-          const isKey = k === 0;
-          const b = this._spawnEnemyBullet(e, e.x, e.y, a, 195, 13, isKey ? '#fff0a6' : '#c084fc', isKey ? 12 : 8);
-          if (isKey) b.keyOrb = true;
-        }
-        const inner = e.phase >= 2 ? 6 : 4;
-        for (let k = 0; k < inner; k++) {
-          const a = (k / inner) * Math.PI * 2 - e.animTime * 1.4;
-          this._spawnEnemyBullet(e, e.x, e.y, a, 265, 11, '#e879f9', 8);
-        }
-        e.attackCooldown = e.phase === 3 ? 1.6 : 2.15;
-      } else if (e.bossPattern === 1) {
-        // Pluie d'éclats + onde de choc violette
-        this.shockwaves.push({
-          x: e.x, y: e.y, r: 48, maxR: 500, speed: e.phase === 3 ? 295 : 250,
-          damage: 20, color: '#e879f9', hitPlayer: false,
-        });
-        const meteors = e.phase === 3 ? 4 : (e.phase === 2 ? 3 : 2);
-        for (let m = 0; m < meteors; m++) {
-          const mx = this.player.x + (this.rng() - 0.5) * (m === 0 ? 40 : 280);
-          const my = this.player.y + (this.rng() - 0.5) * (m === 0 ? 40 : 280);
-          this.hazards.push({
-            type: 'meteor', x: mx, y: my, r: 62, life: 1.0, maxLife: 1.0, damage: 22,
-          });
-        }
-        e.attackCooldown = e.phase === 3 ? 1.75 : 2.35;
-      } else if (!e.sweepActive && e.sweepTelegraph <= 0) {
-        // Balayage double des aiguilles de l'éclipse
-        e.clockAngle = aim + 0.9;
-        e.sweepDir = this.rng() > 0.5 ? 1 : -1;
-        e.sweepTelegraph = 0.85;
-        e.attackCooldown = e.phase === 3 ? 2.2 : 3.0;
-      } else {
-        // Éventail d'éclats avec orbe-clé
-        const n = e.phase === 3 ? 7 : 5;
-        const mid = Math.floor(n / 2);
+    // Chaque salve contient au moins un orbe-clé doré : le renvoyer étourdit le boss
+    _bossAttack(e, def, kind) {
+      const rage = e.phase === 3;
+      const aim = Math.atan2(this.player.y - e.y, this.player.x - e.x);
+      if (kind === 'sweep' && (e.sweepActive || e.sweepTelegraph > 0)) kind = 'fan';
+
+      if (kind === 'fan') {
+        const n = rage ? 7 : 5;
+        const mid = (n - 1) / 2;
         for (let k = 0; k < n; k++) {
           const isKey = k === mid;
-          const b = this._spawnEnemyBullet(
-            e, e.x, e.y, aim + (k - mid) * 0.22,
-            isKey ? 245 : 300, isKey ? 16 : 12,
-            isKey ? '#fff0a6' : '#c084fc', isKey ? 12 : 8
-          );
-          if (isKey) b.keyOrb = true;
+          this._bossShot(e, aim + (k - mid) * 0.2, isKey ? 255 : 295, isKey ? 16 : 12, def.shot, isKey);
         }
-        e.attackCooldown = e.phase === 3 ? 1.5 : 2.0;
+        e.attackCooldown = rage ? 1.5 : 2.05;
+      } else if (kind === 'quake') {
+        // Onde de choc et météores télégraphés
+        this.shockwaves.push({
+          x: e.x, y: e.y, r: 46, maxR: 490, speed: rage ? 285 : 240, damage: Math.round(20 * def.might), color: def.color, hitPlayer: false,
+        });
+        const meteors = e.phase + (this.wave >= 12 ? 1 : 0);
+        for (let m = 0; m < meteors; m++) {
+          const spread = m === 0 ? 30 : 270;
+          this.hazards.push({
+            type: 'meteor', r: 62, life: 1.05, maxLife: 1.05, damage: Math.round(22 * def.might),
+            x: this.player.x + (this.rng() - 0.5) * spread,
+            y: this.player.y + (this.rng() - 0.5) * spread,
+          });
+        }
+        e.attackCooldown = rage ? 1.7 : 2.3;
+      } else if (kind === 'sweep') {
+        e.clockAngle = aim + 0.9;
+        e.sweepDir = this.rng() > 0.5 ? 1 : -1;
+        e.sweepTelegraph = 0.95;
+        e.attackCooldown = rage ? 2.3 : 3.1;
+      } else if (kind === 'crown') {
+        // Double couronne de tirs, deux vitesses
+        const outer = rage ? 12 : 9;
+        for (let k = 0; k < outer; k++) this._bossShot(e, (k / outer) * Math.PI * 2 + e.animTime, 195, 13, def.shot, k === 0);
+        const inner = e.phase >= 2 ? 6 : 4;
+        for (let k = 0; k < inner; k++) this._bossShot(e, (k / inner) * Math.PI * 2 - e.animTime * 1.4, 265, 11, def.color);
+        e.attackCooldown = rage ? 1.6 : 2.15;
+      } else if (kind === 'petals') {
+        // Rosace : des bras de tirs tournent lentement, on se glisse entre eux
+        e.volley = { kind, left: rage ? 12 : 9, timer: 0, angle: aim + 0.5, dir: this.rng() > 0.5 ? 1 : -1 };
+        e.attackCooldown = rage ? 2.5 : 3;
+      } else {
+        // Mur circulaire percé d'une brèche proche du joueur
+        e.volley = { kind: 'wall', left: e.phase >= 2 ? 2 : 1, timer: 0, angle: aim, dir: this.rng() > 0.5 ? 1 : -1 };
+        e.attackCooldown = rage ? 2.5 : 3;
       }
+    }
+
+    _bossVolley(e, def) {
+      const v = e.volley;
+      v.left--;
+      if (v.kind === 'petals') {
+        const arms = this.wave >= 16 ? 5 : 4;
+        for (let k = 0; k < arms; k++) {
+          this._bossShot(e, v.angle + (k / arms) * Math.PI * 2, 205, 11, k % 2 ? def.color : def.shot, k === 0 && v.left % 4 === 0);
+        }
+        v.angle += 0.17 * v.dir;
+        v.timer = 0.13;
+      } else {
+        const n = 28;
+        const gap = v.angle + v.dir * 0.55;
+        for (let k = 0; k < n; k++) {
+          const off = (k / n) * Math.PI * 2;
+          if (Math.abs(S.Math.angleDiff(0, off)) < 0.36) continue;
+          this._bossShot(e, gap + off, 175, 13, def.shot, k === 3 || k === n - 3);
+        }
+        v.dir = -v.dir;
+        v.timer = 0.95;
+      }
+      if (v.left <= 0) e.volley = null;
     }
 
     _checkBossBeam(boss, angle) {
@@ -1971,7 +2021,7 @@
         if (p.eclipseTimer > 0) {
           this._triggerEclipse(p.x, p.y);
         } else {
-          this._damagePlayer(18, cx, cy);
+          this._damagePlayer(Math.round(16 * BOSSES[boss.variant].might), cx, cy);
         }
       }
     }
@@ -2200,7 +2250,18 @@
           this._fxText(this.player.x, this.player.y - 32, '+8 PV', '#5eead4', 15, 0.75);
         }
         if (this.hasRelic('solar_boots')) this.player.hasteTimer = 2.2;
-        if (e.type === 'boss') this.stats.bossesDefeated++;
+        if (e.champion) {
+          const pk = this._spawnPickup('bonus', S.PICKUP_BONUSES[Math.floor(this.rng() * S.PICKUP_BONUSES.length)], S.PICKUPS.BONUS_LIFE + 3);
+          pk.x = e.x;
+          pk.y = e.y;
+        }
+        if (e.type === 'boss') {
+          this.stats.bossesDefeated++;
+          // Franchir un univers redonne du souffle
+          const heal = Math.round(this.player.maxHp * 0.3);
+          this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
+          this._fxText(this.player.x, this.player.y - 32, `+${heal} PV`, '#5eead4', 18, 1);
+        }
         this._addCombo(e.type === 'boss' ? 6 : 1);
         this.score += e.score * this._comboMult();
         this._sfx('kill');
@@ -2218,7 +2279,7 @@
       const p = this.player;
       if (p.hurtTimer > 0 || p.dashInvuln > 0 || this._hasBonus('invuln')) return;
       // Tous les coups (contact, tirs, zones) deviennent plus durs au fil des vagues
-      dmg = Math.round(dmg * (1 + (this.wave - 1) * 0.06));
+      dmg = Math.round(dmg * (1 + (this.wave - 1) * RAMP.damage));
 
       // Bouclier stellaire absorbe un coup entier !
       if (p.shield > 0) {
@@ -2333,7 +2394,8 @@
         totalWaves: WAVE_TEMPLATES.length,
         universe: this.universe,
         ambiance: this.ambiance,
-        enemiesRemaining: this.enemies.length + this.spawnQueue.length,
+        enemiesRemaining: this.enemies.length + this.spawnQueue.length
+          + this.assaults.reduce((n, a) => n + a.reduce((m, g) => m + g[1], 0), 0),
         score: this.score,
         combo: this.combo,
         comboMult: this._comboMult(),
@@ -2390,4 +2452,7 @@
 
   S.GameSim = GameSim;
   S.WAVE_TEMPLATES = WAVE_TEMPLATES;
+  S.BOSSES = BOSSES;
+  // Une aiguille, puis deux ; l'Éclipse Absolue en déploie trois en phase finale
+  S.bossBeamCount = (e) => (e.phase === 3 && e.variant === 'eclipse' ? 3 : (e.phase >= 2 ? 2 : 1));
 })(typeof window !== 'undefined' ? window : globalThis);

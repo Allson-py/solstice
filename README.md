@@ -1,6 +1,6 @@
 # SOLSTICE : L’Observatoire d’Éclipse
 
-Jeu d’action et d’arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 12 vagues d’ennemis dans un observatoire céleste, avec trois combats de boss, quatre univers visuels, un pouvoir unique par partie et des pickups temporaires.
+Jeu d’action et d’arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 16 vagues d’ennemis dans un observatoire céleste, avec quatre boss différents, quatre univers visuels, un pouvoir unique par partie et des pickups temporaires.
 
 Le jeu est écrit en HTML, CSS et JavaScript, avec un rendu Canvas 2D et un son généré par l’API Web Audio. Il n’utilise aucune bibliothèque externe ni étape de compilation. Personnages, décors et icônes sont dessinés par le code ; seule la police de titre (Cinzel, licence SIL OFL) est un fichier fourni.
 
@@ -28,6 +28,7 @@ Les fichiers doivent être rangés ainsi, car `index.html` charge les scripts de
 solstice/
 ├── index.html
 ├── styles.css
+├── sw.js
 ├── fonts/          (police Cinzel et sa licence)
 └── js/
     ├── config.js
@@ -95,20 +96,26 @@ Le Gardien démarre avec 100 PV, 2 charges d’Élan et une jauge solaire à 35.
 
 Une relique est proposée après chaque vague, sauf la dernière.
 
-| Vague | Nom | Ennemis |
+Une vague se joue en **assauts** : le suivant arrive quand il ne reste presque plus d’ennemis, ou d’office après 13 secondes. Un **champion** (halo doré) a 2,4 fois plus de PV, frappe 25 % plus fort et lâche un bonus en tombant.
+
+| Vague | Nom | Assauts |
 | --- | --- | --- |
-| 1 | L’Éveil de l’Astrolabe | 2 Sentinelles, 1 Arbalétrier |
-| 2 | Les Gardiens du Seuil | 2 Sentinelles, 2 Arbalétriers, 1 Faucheur |
-| 3 | Écho des Prismes | 1 Colosse, 2 Arbalétriers, 2 Faucheurs, 1 Prêtre |
-| 4 | Gardien du Cycle I | Boss |
-| 5 | Cendres d’Or | 3 Sentinelles, 2 Prêtres, 2 Faucheurs |
-| 6 | La Garde d’Obsidienne | 2 Colosses, 3 Arbalétriers, 1 Prêtre |
-| 7 | Crépuscule Écarlate | 2 Colosses, 3 Faucheurs, 2 Prêtres, 2 Arbalétriers |
-| 8 | Solstice Brisé | Boss, 2 Arbalétriers |
-| 9 | Laiton et Encre | 2 Gardiens de Laiton, 2 Tisserands, 2 Arbalétriers, 2 Faucheurs |
-| 10 | Le Siège des Mémoires | 2 Gardiens de Laiton, 2 Colosses, 2 Tisserands, 2 Prêtres |
-| 11 | Couronne de la Nuit | 3 Gardiens de Laiton, 3 Tisserands, 2 Colosses, 3 Faucheurs, 2 Prêtres |
-| 12 | Éclipse Absolue | Boss final, 2 Tisserands |
+| 1 | L’Éveil de l’Astrolabe | 2 Sentinelles · 1 Sentinelle, 1 Arbalétrier |
+| 2 | Les Veilleurs du Seuil | 2 Arbalétriers · 2 Sentinelles, 1 Arbalétrier |
+| 3 | Le Vent se lève | 2 Faucheurs · 2 Sentinelles, 1 Arbalétrier · 2 Faucheurs, 1 Arbalétrier |
+| 4 | Gardien de l’Observatoire | **L’Horloger du Solstice** |
+| 5 | Cendres d’Or | 1 Prêtre, 3 Sentinelles · 1 Prêtre, 2 Arbalétriers, 2 Sentinelles |
+| 6 | Racines d’Obsidienne | 1 Colosse, 2 Faucheurs · 1 Colosse, 2 Arbalétriers, 2 Faucheurs |
+| 7 | La Grande Nuée | 3 Faucheurs, 1 Sentinelle · 3 Faucheurs, 1 Prêtre, 1 Arbalétrier · Faucheur champion, 1 Colosse, 2 Arbalétriers |
+| 8 | Gardienne du Jardin | **La Rosace Astrale**, 2 Arbalétriers |
+| 9 | Les Toiles du Crépuscule | 1 Tisserand, 3 Sentinelles · 2 Tisserands, 2 Faucheurs · 1 Prêtre, 2 Arbalétriers |
+| 10 | Murailles de Laiton | 2 Gardiens de Laiton, 1 Arbalétrier · 1 Gardien de Laiton, 3 Arbalétriers, 1 Prêtre · 1 Colosse, 2 Faucheurs |
+| 11 | Le Chœur Abyssal | 2 Prêtres, 1 Tisserand · 2 Colosses, 2 Faucheurs · Prêtre champion, 1 Gardien de Laiton, 1 Tisserand, 1 Arbalétrier |
+| 12 | Gardien de l’Abysse | **Le Prisme Abyssal**, 1 Tisserand, 1 Arbalétrier |
+| 13 | Le Feu sous l’Airain | 2 Gardiens de Laiton, 3 Faucheurs · 2 Colosses, 3 Arbalétriers · 2 Tisserands, 3 Sentinelles, 1 Prêtre |
+| 14 | La Meute Écarlate | 5 Faucheurs, 1 Arbalétrier · Faucheur champion, 2 Tisserands, 2 Prêtres · Faucheur champion, 2 Colosses, 3 Faucheurs |
+| 15 | Le Dernier Rempart | 2 Gardiens de Laiton, 2 Tisserands, 3 Arbalétriers · Colosse champion, 2 Prêtres, 4 Faucheurs · Gardien de Laiton et Prêtre champions, 1 Gardien de Laiton, 2 Tisserands, 3 Faucheurs |
+| 16 | Le Solstice sans Fin | **L’Éclipse Absolue**, 2 Tisserands |
 
 ### Univers
 
@@ -116,14 +123,21 @@ Chaque univers change la palette, le ciel, les décors et les motifs de la plate
 
 | Vagues | Univers | Avantage |
 | --- | --- | --- |
-| 1 à 3 | Observatoire Solaire | +20 % d’Éclat Solaire, recharge d’Élan 12 % plus rapide |
-| 4 à 6 | Jardin des Étoiles | +1 PV toutes les 5 s, +1 bouclier par vague |
-| 7 à 9 | Abysse de Cristal | Étourdissement des parades +40 %, tirs renvoyés +25 % de dégâts |
-| 10 à 12 | Forge de l’Éclipse | +20 % de dégâts, Éclat Solaire 15 % moins coûteux |
+| 1 à 4 | Observatoire Solaire | +20 % d’Éclat Solaire, recharge d’Élan 12 % plus rapide |
+| 5 à 8 | Jardin des Étoiles | +1 PV toutes les 5 s, +1 bouclier par vague |
+| 9 à 12 | Abysse de Cristal | Étourdissement des parades +40 %, tirs renvoyés +25 % de dégâts |
+| 13 à 16 | Forge de l’Éclipse | +20 % de dégâts, Éclat Solaire 15 % moins coûteux |
 
 ### Boss et ambiances
 
-L’Horloger du Solstice apparaît aux vagues 4 et 8, et l’Éclipse Absolue à la vague 12. Les boss ont trois phases (changement à 60 % puis 25 % de PV) et utilisent des salves de projectiles, des ondes de choc, des météores et un rayon balayant. Chaque boss joue avec sa propre ambiance chromatique : Éclipse Cramoisie (vague 4), Nuit d’Airain (vague 8) et Néant Astral (vague 12).
+Chaque univers se termine par son propre boss, en trois phases (changement à 60 % puis 25 % de PV). Le vaincre rend 30 % des PV. Un boss qui vient d’être étourdi résiste quelques secondes à un nouvel étourdissement.
+
+| Vague | Boss | PV | Signature | Ambiance |
+| --- | --- | --- | --- | --- |
+| 4 | L’Horloger du Solstice | 2 600 | Éventail de tirs, onde et météores, aiguilles balayantes | Éclipse Cramoisie |
+| 8 | La Rosace Astrale | 9 000 | Pétales : des bras de tirs tournent, il faut se glisser entre eux | Floraison Funeste |
+| 12 | Le Prisme Abyssal | 17 000 | Murs circulaires percés d’une brèche | Nuit Prismatique |
+| 16 | L’Éclipse Absolue | 36 000 | Combine toutes les attaques, triple rayon en phase 3 | Néant Astral |
 
 ## Pouvoir unique de la partie
 
@@ -162,7 +176,7 @@ Un compte à rebours s’affiche sous chaque objet et sur les bonus actifs dans 
 
 ## Ennemis
 
-Les PV indiqués sont les valeurs de base. Ils augmentent de 12 % par vague, et les dégâts subis de 6 % par vague. Les trois boss ont respectivement 2 320, 3 770 et 5 510 PV.
+Les PV indiqués sont les valeurs de base. À chaque vague, les ennemis gagnent en PV (de plus en plus vite : × 2 à la vague 5, × 6 à la vague 9, × 16 à la vague 16), en dégâts (+11 % par vague) et en cadence (+6 % par vague). Ces réglages sont dans `RAMP` et `BOSSES`, au début de `js/sim.js`.
 
 | Ennemi | PV | Comportement |
 | --- | --- | --- |
@@ -240,6 +254,7 @@ La progression (records, fragments, talents, réglages) est enregistrée dans le
 | --- | --- |
 | `index.html` | Structure de la page : HUD, slot Pouvoir, bandeaux de bonus et pickups, menus et écrans |
 | `styles.css` | Mise en forme et adaptation aux petits écrans |
+| `sw.js` | Nettoie le cache hors ligne laissé par une ancienne version en ligne |
 | `js/config.js` | Constantes, univers, ambiances de boss, pouvoirs, pickups, bonus, reliques, ennemis, talents et fonctions mathématiques |
 | `js/audio.js` | Musique adaptative et effets sonores synthétisés |
 | `js/fx.js` | Effets visuels : secousses, ralentis, particules, traces au sol |
