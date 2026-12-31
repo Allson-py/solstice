@@ -1,0 +1,6 @@
+{
+  // Publication du jeu sur Cloudflare : fichiers statiques du dossier solstice/, sans code serveur
+  "name": "solstice",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./solstice" }
+}

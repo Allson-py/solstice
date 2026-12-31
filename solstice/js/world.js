@@ -10,6 +10,7 @@
       this.arenaCaches = new Map();
       this.universe = null;
       this.size = 1280;
+      this.quality = 1; // densité du décor précalculé (relevée sur grand écran par app.js)
       this.obelisks = [];
       this.pools = [];
       this.clouds = [];
@@ -93,9 +94,9 @@
       if (typeof document === 'undefined') return;
 
       const c = document.createElement('canvas');
-      c.width = this.size;
-      c.height = this.size;
+      c.width = c.height = Math.round(this.size * this.quality);
       const ctx = c.getContext('2d');
+      ctx.scale(this.quality, this.quality);
       const cx = this.size / 2;
       const cy = this.size / 2;
       const R = S.ARENA.RADIUS;
@@ -103,7 +104,7 @@
       const F = u.floor;
       const PO = u.pool;
       const OB = u.obelisk;
-      const rng = S.Math.createRng(7741 + u.waves[0] * 131);
+      const rng = S.Math.createRng(7741 + S.UNIVERSES.indexOf(u) * 393);
 
       ctx.save();
       ctx.translate(cx, cy);
@@ -119,10 +120,13 @@
       ctx.fill();
 
       // Rebord massif en pierre & laiton (effet 3D subtil)
-      ctx.fillStyle = '#3b2d26';
-      ctx.beginPath();
-      ctx.arc(0, 14, R + 24, 0, Math.PI * 2);
-      ctx.fill();
+      for (let d = 30; d >= 4; d -= 2) {
+        const k = 1 - d / 30;
+        ctx.fillStyle = `rgb(${Math.round(24 + k * 48)}, ${Math.round(16 + k * 34)}, ${Math.round(22 + k * 22)})`;
+        ctx.beginPath();
+        ctx.arc(0, d, R + 24 - (1 - k) * 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       const rimGrad = ctx.createLinearGradient(-R, -R, R, R);
       rimGrad.addColorStop(0, F.rimA);
@@ -132,6 +136,15 @@
       ctx.beginPath();
       ctx.arc(0, 0, R + 22, 0, Math.PI * 2);
       ctx.fill();
+
+      // Double filet et gorge sombre : relief de la bordure
+      for (const [rr, col, lw] of [[R + 20, 'rgba(255, 246, 214, 0.55)', 2], [R + 3, 'rgba(24, 12, 14, 0.55)', 5], [R + 14, 'rgba(40, 20, 12, 0.35)', 1.5]]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.arc(0, 0, rr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Sol de l'univers éclairé par sa source lumineuse (haut-gauche)
       const floorGrad = ctx.createRadialGradient(-160, -170, 40, 0, 0, R + 20);
@@ -150,22 +163,49 @@
       ctx.arc(0, 0, R, 0, Math.PI * 2);
       ctx.clip();
 
-      // Dalles radiales concentriques
-      ctx.strokeStyle = F.tile;
-      ctx.lineWidth = 1.6;
-      [115, 220, 325, 430].forEach((rr) => {
-        ctx.beginPath();
-        ctx.arc(0, 0, rr, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        const inner = i % 3 === 0 ? 75 : (i % 2 === 0 ? 115 : 220);
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
-        ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
-        ctx.stroke();
+      // Dalles taillées : teinte propre, arête claire côté soleil, arête sombre à l'opposé
+      const rows = [[148, 220, 16], [220, 325, 24], [325, 430, 32], [430, R, 40]];
+      for (const [r0, r1, n] of rows) {
+        const shift = rng() * 0.2;
+        for (let i = 0; i < n; i++) {
+          const a0 = ((i + shift) / n) * Math.PI * 2;
+          const a1 = ((i + 1 + shift) / n) * Math.PI * 2;
+          const pad = 1.6 / r0;
+          ctx.beginPath();
+          ctx.arc(0, 0, r1 - 1.6, a0 + pad, a1 - pad);
+          ctx.arc(0, 0, r0 + 1.6, a1 - pad, a0 + pad, true);
+          ctx.closePath();
+          const tone = rng() - 0.5;
+          ctx.fillStyle = tone > 0 ? `rgba(255, 246, 224, ${tone * 0.26})` : `rgba(40, 22, 26, ${-tone * 0.26})`;
+          ctx.fill();
+          const facing = Math.cos((a0 + a1) / 2 + Math.PI * 0.75); // 1 = tournée vers le soleil
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = facing > 0 ? 'rgba(255, 248, 226, 0.34)' : 'rgba(40, 20, 24, 0.22)';
+          ctx.beginPath(); ctx.arc(0, 0, r1 - 2.4, a0 + pad, a1 - pad); ctx.stroke();
+          ctx.strokeStyle = facing > 0 ? 'rgba(40, 20, 24, 0.22)' : 'rgba(255, 248, 226, 0.34)';
+          ctx.beginPath(); ctx.arc(0, 0, r0 + 2.4, a0 + pad, a1 - pad); ctx.stroke();
+          ctx.strokeStyle = F.tile;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(Math.cos(a0) * r0, Math.sin(a0) * r0); ctx.lineTo(Math.cos(a0) * r1, Math.sin(a0) * r1); ctx.stroke();
+          // Quelques dalles fissurées
+          if (rng() < 0.16) {
+            let ca = a0 + (a1 - a0) * (0.25 + rng() * 0.5);
+            let cr = r1 - 3;
+            ctx.strokeStyle = 'rgba(45, 25, 25, 0.34)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ca) * cr, Math.sin(ca) * cr);
+            for (let k = 0; k < 4; k++) {
+              ca += (rng() - 0.5) * 0.07;
+              cr -= (r1 - r0) * 0.2;
+              ctx.lineTo(Math.cos(ca) * cr, Math.sin(ca) * cr);
+            }
+            ctx.stroke();
+          }
+        }
+        ctx.strokeStyle = F.tile;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, 0, r0, 0, Math.PI * 2); ctx.stroke();
       }
 
       // Veines subtiles de marbre & grain organique
@@ -195,24 +235,64 @@
       ctx.arc(0, 0, 142, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Étoile / sceau gravé au centre
+      // Rose des vents facettée au centre : chaque branche a un pan clair et un pan sombre
       ctx.fillStyle = F.mosaic;
-      ctx.beginPath();
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        const rr = i % 2 === 0 ? 110 : 48;
-        if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
-        else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      ctx.beginPath(); ctx.arc(0, 0, 138, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = F.accent;
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        ctx.lineWidth = i % 6 === 0 ? 2.4 : 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 137, Math.sin(a) * 137);
+        ctx.lineTo(Math.cos(a) * (i % 6 === 0 ? 124 : 131), Math.sin(a) * (i % 6 === 0 ? 124 : 131));
+        ctx.stroke();
       }
-      ctx.closePath();
-      ctx.fill();
+      for (const [len, base, off] of [[78, 25, Math.PI / 8], [98, 30, Math.PI / 4], [120, 34, 0]]) {
+        const n = off === Math.PI / 8 ? 8 : 4;
+        for (let i = 0; i < n; i++) {
+          const a = off + (i / n) * Math.PI * 2;
+          for (const s of [-1, 1]) {
+            const b = a + s * (Math.PI / (n === 8 ? 8 : 4));
+            const sunny = Math.cos(a + s * Math.PI / 2 + Math.PI * 0.75) > 0;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+            ctx.lineTo(Math.cos(b) * base, Math.sin(b) * base);
+            ctx.closePath();
+            ctx.fillStyle = sunny ? F.light : F.shadow;
+            ctx.globalAlpha = sunny ? 0.85 : 0.6;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = 'rgba(50, 26, 22, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+      const boss = ctx.createRadialGradient(-5, -5, 1, 0, 0, 17);
+      boss.addColorStop(0, '#fff6d8');
+      boss.addColorStop(0.5, F.rimA);
+      boss.addColorStop(1, F.shadow);
+      ctx.fillStyle = boss;
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
 
       // Bassins réfléchissants encastrés (contour en pierre)
       for (const p of this.pools) {
-        ctx.fillStyle = 'rgba(62, 46, 34, 0.42)';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r + 7, 0, Math.PI * 2);
-        ctx.fill();
+        // Margelle de pierre biseautée
+        const lip = ctx.createLinearGradient(p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r);
+        lip.addColorStop(0, F.light);
+        lip.addColorStop(0.5, F.mid);
+        lip.addColorStop(1, F.shadow);
+        ctx.fillStyle = 'rgba(24, 14, 18, 0.35)';
+        ctx.beginPath(); ctx.arc(p.x + 3, p.y + 5, p.r + 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = lip;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(50, 28, 24, 0.4)';
+        ctx.lineWidth = 1.4;
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2;
+          ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r); ctx.lineTo(p.x + Math.cos(a) * (p.r + 11), p.y + Math.sin(a) * (p.r + 11)); ctx.stroke();
+        }
 
         const pg = ctx.createRadialGradient(p.x - 12, p.y - 12, 6, p.x, p.y, p.r);
         pg.addColorStop(0, PO.inner);
@@ -223,11 +303,13 @@
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
 
+        // Ombre de la margelle sur l'eau, puis filet de métal
+        ctx.strokeStyle = 'rgba(4, 8, 16, 0.5)';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r - 3, Math.PI * 0.85, Math.PI * 1.65); ctx.stroke();
         ctx.strokeStyle = PO.ring;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r + 2, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, 0, Math.PI * 2); ctx.stroke();
       }
 
       // Vignette douce sur le bord interne de l'arène pour une lisibilité parfaite des projectiles

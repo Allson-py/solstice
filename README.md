@@ -1,8 +1,8 @@
 # SOLSTICE : L’Observatoire d’Éclipse
 
-Jeu d’action et d’arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 20 vagues d’ennemis dans un observatoire céleste, avec quatre combats de boss, quatre univers visuels, un pouvoir unique par partie et des pickups temporaires.
+Jeu d’action et d’arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 60 vagues d’ennemis dans un observatoire céleste, avec douze combats de boss, une histoire à choix et cinq fins, quatre univers visuels, un pouvoir unique par partie et des pickups temporaires.
 
-Le jeu est écrit en HTML, CSS et JavaScript, avec un rendu Canvas 2D et un son généré par l’API Web Audio. Il n’utilise aucune bibliothèque externe ni étape de compilation.
+Le jeu est écrit en HTML, CSS et JavaScript, avec un rendu Canvas 2D et un son généré par l’API Web Audio. Il n’utilise aucune bibliothèque externe ni étape de compilation. Personnages, décors et icônes sont dessinés par le code ; seule la police de titre (Cinzel, licence SIL OFL) est un fichier fourni.
 
 ## Sommaire
 
@@ -28,18 +28,16 @@ Les fichiers doivent être rangés ainsi, car `index.html` charge les scripts de
 solstice/
 ├── index.html
 ├── styles.css
-├── manifest.webmanifest
 ├── sw.js
-├── icons/
-│   ├── icon.svg
-│   ├── icon-192.png
-│   └── icon-512.png
+├── fonts/          (police Cinzel et sa licence)
 └── js/
     ├── config.js
+    ├── icons.js
     ├── audio.js
     ├── fx.js
     ├── world.js
     ├── sim.js
+    ├── actors.js
     ├── render.js
     └── app.js
 ```
@@ -52,7 +50,7 @@ Tu peux aussi passer par un petit serveur local, par exemple si Python est insta
 python -m http.server 8000
 ```
 
-Puis ouvre `http://localhost:8000`. En HTTPS ou sur `localhost`, le jeu est installable comme **PWA** (manifest, icônes et service worker avec cache hors ligne).
+Puis ouvre `http://localhost:8000`.
 
 ## Commandes
 
@@ -96,30 +94,17 @@ Le Gardien démarre avec 100 PV, 2 charges d’Élan et une jauge solaire à 35.
 
 ## Vagues, univers et boss
 
-Une relique est proposée après chaque vague, sauf la dernière.
+Après chaque vague, tu choisis entre deux reliques et une **bénédiction** cumulable (dégâts, PV, recharge…). Quand toutes les reliques sont trouvées, il ne reste que des bénédictions.
 
-| Vague | Nom | Ennemis |
-| --- | --- | --- |
-| 1 | L’Éveil de l’Astrolabe | 2 Sentinelles, 1 Arbalétrier |
-| 2 | Les Gardiens du Seuil | 2 Sentinelles, 2 Arbalétriers, 1 Faucheur |
-| 3 | Écho des Prismes | 1 Colosse, 2 Arbalétriers, 2 Faucheurs, 1 Prêtre |
-| 4 | Les Éclats du Zénith | 3 Sentinelles, 1 Colosse, 2 Arbalétriers, 2 Faucheurs, 1 Prêtre |
-| 5 | Gardien du Cycle I | Boss |
-| 6 | Cendres d’Or | 3 Sentinelles, 2 Prêtres, 2 Faucheurs |
-| 7 | La Garde d’Obsidienne | 2 Colosses, 3 Arbalétriers, 1 Prêtre |
-| 8 | Crépuscule Écarlate | 2 Colosses, 3 Faucheurs, 2 Prêtres, 2 Arbalétriers |
-| 9 | Le Jardin des Épines | 2 Gardiens de Laiton, 1 Tisserand, 2 Colosses, 3 Faucheurs, 2 Prêtres |
-| 10 | Solstice Brisé | Boss, 2 Arbalétriers |
-| 11 | Laiton et Encre | 2 Gardiens de Laiton, 2 Tisserands, 2 Arbalétriers, 2 Faucheurs |
-| 12 | Le Siège des Mémoires | 2 Gardiens de Laiton, 2 Colosses, 2 Tisserands, 2 Prêtres |
-| 13 | Couronne de la Nuit | 3 Gardiens de Laiton, 3 Tisserands, 2 Colosses, 3 Faucheurs, 2 Prêtres |
-| 14 | L’Abysse en Sursaut | 3 Gardiens de Laiton, 3 Tisserands, 3 Colosses, 3 Faucheurs, 3 Prêtres |
-| 15 | Éclipse Absolue | Boss, 2 Tisserands |
-| 16 | Fournaise d’Airain | 3 Gardiens de Laiton, 3 Tisserands, 2 Colosses, 4 Faucheurs, 2 Prêtres |
-| 17 | Les Engrenages du Néant | 4 Gardiens de Laiton, 3 Tisserands, 3 Colosses, 3 Arbalétriers, 2 Prêtres |
-| 18 | L’Attrition des Étoiles | 4 Gardiens de Laiton, 4 Tisserands, 3 Colosses, 4 Faucheurs, 3 Prêtres |
-| 19 | Le Dernier Bastion | 5 Gardiens de Laiton, 4 Tisserands, 3 Colosses, 4 Faucheurs, 3 Prêtres, 3 Arbalétriers |
-| 20 | Éclipse Suprême | Boss final, 2 Gardiens de Laiton, 2 Tisserands |
+Les 60 vagues forment **12 chapitres de 5 vagues**, chacun fermé par un boss, répartis en trois cycles. La liste complète se trouve dans `js/levels.js`, avec une notation courte : `'k r2 | S p c2'` veut dire « 1 Colosse et 2 Faucheurs, puis 1 Sentinelle championne, 1 Prêtre et 2 Arbalétriers ».
+
+- **Assauts** : le suivant arrive quand il ne reste presque plus d’ennemis, ou d’office après 13 secondes.
+- **Champions** (halo doré) : 2,4 fois plus de PV, 25 % de dégâts en plus, et un bonus en tombant.
+- **Montée en puissance** : PV, dégâts, cadence, vitesse des tirs et résistance à l’étourdissement augmentent au fil des vagues (`S.RAMP`).
+
+### Reprendre une partie
+
+La partie est enregistrée au début de chaque vague : le menu propose « Reprendre ». Après une chute, on repart au début du chapitre en cours ; dans le premier chapitre, on recommence du début.
 
 ### Univers
 
@@ -127,14 +112,39 @@ Chaque univers change la palette, le ciel, les décors et les motifs de la plate
 
 | Vagues | Univers | Avantage |
 | --- | --- | --- |
-| 1 à 5 | Observatoire Solaire | +20 % d’Éclat Solaire, recharge d’Élan 12 % plus rapide |
-| 6 à 10 | Jardin des Étoiles | +1 PV toutes les 5 s, +1 bouclier par vague |
-| 11 à 15 | Abysse de Cristal | Étourdissement des parades +40 %, tirs renvoyés +25 % de dégâts |
-| 16 à 20 | Forge de l’Éclipse | +20 % de dégâts, Éclat Solaire 15 % moins coûteux |
+| 1 à 5, 21 à 25, 41 à 45 | Observatoire Solaire | +20 % d’Éclat Solaire, recharge d’Élan 12 % plus rapide |
+| 6 à 10, 26 à 30, 46 à 50 | Jardin des Étoiles | +1 PV toutes les 5 s, +1 bouclier par vague |
+| 11 à 15, 31 à 35, 51 à 55 | Abysse de Cristal | Étourdissement des parades +40 %, tirs renvoyés +25 % de dégâts |
+| 16 à 20, 36 à 40, 56 à 60 | Forge de l’Éclipse | +20 % de dégâts, Éclat Solaire 15 % moins coûteux |
 
 ### Boss et ambiances
 
-L’Horloger du Solstice apparaît aux vagues 5 et 10, l’Éclipse Absolue à la vague 15 et l’Éclipse Suprême à la vague 20. Chaque boss gagne en PV, en dégâts et en cadence d’attaque au fil des cycles (multiplicateur croissant à partir de la vague 5). Les boss ont trois phases (changement à 60 % puis 25 % de PV) et utilisent des salves de projectiles, des ondes de choc, des météores et un rayon balayant ; l’Éclipse Suprême déploie un triple balayage et renforce ses invocations en phase 3. Chaque boss joue avec sa propre ambiance chromatique : Éclipse Cramoisie (vague 5), Nuit d’Airain (vague 10), Néant Astral (vague 15) et Fournaise du Néant (vague 20).
+Les boss ont trois phases (changement à 60 % puis 25 % de PV) et résistent quelques secondes après un étourdissement. Chacun revient à chaque cycle avec de nouvelles attaques.
+
+| Vague | Boss | PV | Signature |
+| --- | --- | --- | --- |
+| 5 | L’HORLOGER DU SOLSTICE | 2 600 | Éventail de tirs, onde et météores, aiguilles balayantes |
+| 10 | LA ROSACE ASTRALE | 9 000 | Pétales : des bras de tirs tournent, il faut se glisser entre eux |
+| 15 | LE PRISME ABYSSAL | 17 000 | Murs circulaires percés d’une brèche |
+| 20 | L’ÉCLIPSE NAISSANTE | 32 000 | Combine toutes les attaques, triple rayon en phase 3 |
+| 25 | L’HORLOGER BRISÉ | 42 000 | Éventail de tirs, onde et météores, aiguilles balayantes |
+| 30 | LA ROSACE FANÉE | 62 000 | Pétales : des bras de tirs tournent, il faut se glisser entre eux |
+| 35 | LE PRISME MENTEUR | 78 000 | Murs circulaires percés d’une brèche |
+| 40 | L’ÉCLIPSE PLEINE | 96 000 | Combine toutes les attaques, triple rayon en phase 3 |
+| 45 | L’HEURE ZÉRO | 125 000 | Éventail de tirs, onde et météores, aiguilles balayantes |
+| 50 | LA ROSACE DE CENDRE | 200 000 | Pétales : des bras de tirs tournent, il faut se glisser entre eux |
+| 55 | LE PRISME SANS REFLET | 260 000 | Murs circulaires percés d’une brèche |
+| 60 | L’ÉCLIPSE ABSOLUE | 460 000 | Combine toutes les attaques, triple rayon en phase 3 |
+
+## Histoire
+
+Une voix accompagne le Gardien. **Attention : la suite dévoile les mécaniques, pas la fin.** Tous les textes sont dans `js/story.js`.
+
+- **Choix** : après chaque boss, écouter la voix donne deux bénédictions mais augmente le **doute** ; lui résister rend tous les PV et le diminue.
+- **Doute** : il assombrit l’écran et fait apparaître des ennemis imaginaires, qui se dissipent au contact.
+- **Mémoire** : la voix se souvient des chutes, des choix et des fins d’une partie à l’autre. Certaines répliques n’existent qu’après une première fin.
+- **Souvenirs** : quatre sont cachés. Dans les bonnes vagues, trois parades parfaites les font apparaître.
+- **Cinq fins**, dont une qui demande d’avoir vu les quatre autres. Le **Carnet** du menu garde la trace de tout.
 
 ## Pouvoir unique de la partie
 
@@ -144,7 +154,7 @@ Les trois autres pouvoirs ci-dessous sont des variantes jouables pour tester d�
 
 | Pouvoir | Durée | Recharge | Effet |
 | --- | --- | --- | --- |
-| ⌛ Chrono-Ligne | 6 s | 22 s | Fige le temps et les ennemis pendant 6 s. Clique autant de fois que tu veux sur la plateforme pour tracer ton itinéraire ; à la fin des 6 s, tu te déplaces d’un coup sur chaque point et **élimines en one shot** tout ce qui se trouve sur la trajectoire, boucliers inclus. |
+| ⌛ Chrono-Ligne | 6 s | 22 s | Fige le temps et les ennemis pendant 6 s. Clique autant de fois que tu veux sur la plateforme pour tracer ton itinéraire ; à la fin des 6 s, tu te déplaces d’un coup sur chaque point et **élimines en one shot** les ennemis sur la trajectoire, boucliers inclus. Un boss perd 15 % de ses PV max, une seule fois par activation. |
 | ⚡ Rafale Cheatée | 5 s | 20 s | Tirs guidés surpuissants à cadence accélérée pendant que tu te déplaces. |
 | ☀ Nova Solaire | 5 s | 22 s | Aura incandescente qui pulvérise les ennemis autour de toi à intervalles réguliers. |
 | ❖ Tempête de Miroirs | 5 s | 20 s | Quatre lames orbitales qui tranchent les ennemis et convertissent les tirs proches en projectiles alliés guidés. |
@@ -173,7 +183,7 @@ Un compte à rebours s’affiche sous chaque objet et sur les bonus actifs dans 
 
 ## Ennemis
 
-Les PV indiqués sont les valeurs de base. Ils augmentent au fil des vagues.
+Les PV indiqués sont les valeurs de base ; ils augmentent à chaque vague selon `S.RAMP`, dans `js/levels.js`.
 
 | Ennemi | PV | Comportement |
 | --- | --- | --- |
@@ -250,16 +260,18 @@ La progression (records, fragments, talents, réglages) est enregistrée dans le
 | Fichier | Rôle |
 | --- | --- |
 | `index.html` | Structure de la page : HUD, slot Pouvoir, bandeaux de bonus et pickups, menus et écrans |
-| `styles.css` | Mise en forme, adaptation responsive et évitement des chevauchements de texte |
-| `manifest.webmanifest` | Manifeste PWA (nom, icônes, mode autonome, couleurs) |
-| `sw.js` | Service worker : mise en cache des fichiers et fonctionnement hors ligne |
-| `icons/` | Icônes PWA (`icon.svg`, `icon-192.png`, `icon-512.png`) |
+| `styles.css` | Mise en forme et adaptation aux petits écrans |
+| `sw.js` | Nettoie le cache hors ligne laissé par une ancienne version en ligne |
 | `js/config.js` | Constantes, univers, ambiances de boss, pouvoirs, pickups, bonus, reliques, ennemis, talents et fonctions mathématiques |
+| `js/levels.js` | Les 60 vagues, les 12 boss, la montée en puissance et les bénédictions |
+| `js/story.js` | L’histoire : répliques, choix, souvenirs, fins et mémoire entre les parties |
 | `js/audio.js` | Musique adaptative et effets sonores synthétisés |
 | `js/fx.js` | Effets visuels : secousses, ralentis, particules, traces au sol |
 | `js/world.js` | Génération du décor par univers, avec mise en cache |
 | `js/sim.js` | Logique du jeu : joueur, ennemis, combats, vagues, pouvoirs, pickups et bonus |
-| `js/render.js` | Dessin de la scène sur le Canvas |
+| `js/render.js` | Dessin de la scène, des effets et de l’écran titre sur le Canvas |
+| `js/actors.js` | Dessin du Gardien, des ennemis et des boss |
+| `js/icons.js` | Icônes des compétences, reliques, talents, pouvoirs et bonus |
 | `js/app.js` | Boucle principale, entrées (dont clics Chrono-Ligne), interface et sauvegarde |
 
 ## Pour les développeurs
@@ -282,4 +294,4 @@ console.log(sim.getHudSnapshot());
 
 Débogage : dans la console du navigateur, `SOLSTICE_APP` donne accès à `sim`, `renderer` et `save`.
 
-Modifier l’équilibrage : la plupart des valeurs sont dans `js/config.js` (`S.POWERS`, `S.PICKUPS`, `S.PICKUP_BONUSES`, `S.UNIVERSES`, `S.RELICS`, `S.TALENTS`). La composition des vagues se trouve au début de `js/sim.js`.
+Modifier l’équilibrage : la plupart des valeurs sont dans `js/config.js` (`S.POWERS`, `S.PICKUPS`, `S.PICKUP_BONUSES`, `S.UNIVERSES`, `S.RELICS`, `S.TALENTS`). Les vagues, les boss et la montée en puissance sont dans `js/levels.js`, l’histoire dans `js/story.js`.

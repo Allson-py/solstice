@@ -4,15 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>SOLSTICE — L'Observatoire d'Éclipse</title>
-  <meta name="theme-color" content="#0b0713">
-  <meta name="description" content="SOLSTICE — rogue-lite d'arène : maîtrisez l'éclipse, les pouvoirs et les reliques à travers 20 vagues.">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SOLSTICE">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#0a0c1c">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <div id="app" class="app-root">
@@ -85,37 +78,37 @@
       <!-- Barre de compétences façon ARPG/MOBA -->
       <div id="skill-bar" class="skill-bar">
         <div class="skill-slot" data-skill="move" title="Tap Clic G : Frapper | Maintenir Clic G : Se déplacer">
-          <div class="skill-icon">⚔</div>
+          <div class="skill-icon" data-icon="attack"></div>
           <div class="skill-key">CLIC G</div>
           <div class="skill-name">Frappe / Dépl.</div>
         </div>
         <div class="skill-slot" id="slot-parry" data-skill="parry" title="Bloquer, renvoyer les tirs et repousser">
           <div class="skill-cd" id="cd-parry"></div>
-          <div class="skill-icon">⛨</div>
+          <div class="skill-icon" data-icon="parry"></div>
           <div class="skill-key">D / CLIC D</div>
           <div class="skill-name">Parer</div>
         </div>
         <div class="skill-slot" id="slot-dash" data-skill="dash" title="Élan rapide (traverse les tirs pour Éclipse)">
           <div class="skill-cd" id="cd-dash"></div>
-          <div class="skill-icon">»</div>
+          <div class="skill-icon" data-icon="dash"></div>
           <div class="skill-key">A / ESP</div>
           <div class="skill-name">Élan</div>
         </div>
         <div class="skill-slot" id="slot-lance" data-skill="lance" title="Lance astrale perforante longue portée">
           <div class="skill-cd" id="cd-lance"></div>
-          <div class="skill-icon">➤</div>
+          <div class="skill-icon" data-icon="lance"></div>
           <div class="skill-key">Z</div>
           <div class="skill-name">Lance</div>
         </div>
         <div class="skill-slot" id="slot-whirl" data-skill="whirl" title="Onde circulaire qui blesse et repousse">
           <div class="skill-cd" id="cd-whirl"></div>
-          <div class="skill-icon">❂</div>
+          <div class="skill-icon" data-icon="whirl"></div>
           <div class="skill-key">Q</div>
           <div class="skill-name">Tourbillon</div>
         </div>
         <div class="skill-slot skill-ult" id="slot-burst" data-skill="burst" title="Convertit les tirs ennemis en lances dorées">
           <div class="skill-cd" id="cd-burst"></div>
-          <div class="skill-icon">✹</div>
+          <div class="skill-icon" data-icon="burst"></div>
           <div class="skill-key">S</div>
           <div class="skill-name">Éclat</div>
         </div>
@@ -138,6 +131,9 @@
         <div id="banner-main" class="banner-main"></div>
       </div>
 
+      <!-- La voix -->
+      <div id="voice" class="voice hidden" aria-live="polite"></div>
+
       <!-- Contrôles tactiles (visibles uniquement sur écran tactile) -->
       <div id="touch-controls" class="touch-controls hidden">
         <div id="touch-stick" class="touch-stick">
@@ -158,23 +154,19 @@
     <!-- Écran Titre -->
     <div id="screen-title" class="overlay screen-title">
       <div class="title-panel">
-        <div class="emblem">
-          <svg viewBox="0 0 120 120" width="84" height="84" aria-hidden="true">
-            <circle cx="60" cy="60" r="46" fill="none" stroke="#e4b767" stroke-width="1.5" stroke-dasharray="6 4"/>
-            <circle cx="60" cy="60" r="34" fill="none" stroke="#e6cfa8" stroke-width="1"/>
-            <circle cx="60" cy="60" r="20" fill="#181c30" stroke="#ffbe4f" stroke-width="2.5"/>
-            <path d="M60 10 L65 28 L60 22 L55 28 Z M60 110 L65 92 L60 98 L55 92 Z M10 60 L28 55 L22 60 L28 65 Z M110 60 L92 55 L98 60 L92 65 Z" fill="#e4b767"/>
-            <path d="M51 45 A17 17 0 1 0 51 75 A12 12 0 1 1 51 45 Z" fill="#ffbe4f"/>
-          </svg>
-        </div>
         <h1 class="game-title">SOLSTICE</h1>
         <p class="game-subtitle">L'Observatoire d'Éclipse</p>
 
+        <p id="title-whisper" class="title-whisper"></p>
         <div class="title-stats" id="title-stats"></div>
 
         <div class="menu-stack">
+          <button id="btn-continue" class="btn btn-primary hidden" type="button">REPRENDRE</button>
           <button id="btn-play" class="btn btn-primary" type="button">ENTRER DANS L'ARÈNE</button>
-          <button id="btn-talents-title" class="btn btn-secondary" type="button">ARBRE ASTRAL (TALENTS)</button>
+          <div class="menu-row">
+            <button id="btn-talents-title" class="btn btn-secondary" type="button">TALENTS</button>
+            <button id="btn-journal" class="btn btn-secondary" type="button">CARNET</button>
+          </div>
           <button id="btn-settings-title" class="btn btn-secondary" type="button">OPTIONS &amp; ACCESSIBILITÉ</button>
         </div>
 
@@ -209,7 +201,8 @@
     <div id="screen-relic" class="overlay screen-relic hidden" role="dialog" aria-modal="true" aria-label="Choisir une relique">
       <div class="modal-wide">
         <div class="modal-eyebrow" id="relic-eyebrow">CYCLE TERMINÉ</div>
-        <h2 class="modal-title">Choisissez une Relique Astrale</h2>
+        <h2 class="modal-title" id="relic-title">Choisissez une Relique Astrale</h2>
+        <p id="relic-text" class="scene-text hidden"></p>
         <div id="relic-grid" class="relic-grid"></div>
       </div>
     </div>
@@ -224,6 +217,18 @@
           <button id="btn-settings-pause" class="btn btn-secondary" type="button">OPTIONS &amp; ACCESSIBILITÉ</button>
           <button id="btn-restart-pause" class="btn btn-secondary" type="button">RECOMMENCER</button>
           <button id="btn-quit-pause" class="btn btn-ghost" type="button">MENU PRINCIPAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Carnet : ce que le Gardien a retrouvé -->
+    <div id="screen-journal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Carnet">
+      <div class="modal-wide journal">
+        <div class="modal-eyebrow">CE QUI RESTE D’UNE PARTIE À L’AUTRE</div>
+        <h2 class="modal-title">Carnet du Gardien</h2>
+        <div id="journal-body"></div>
+        <div class="menu-stack" style="margin-top: 20px;">
+          <button id="btn-journal-close" class="btn btn-primary" type="button">REFERMER</button>
         </div>
       </div>
     </div>
@@ -273,10 +278,12 @@
       <div class="modal-card modal-results">
         <div class="modal-eyebrow" id="go-eyebrow">ÉCLIPSE TERMINÉE</div>
         <h2 class="modal-title" id="go-title">Chute du Gardien</h2>
+        <p id="go-voice" class="go-voice"></p>
         <div id="go-record" class="record-badge hidden">NOUVEAU RECORD</div>
         <div id="go-stats" class="results-grid"></div>
         <div id="go-medals" class="medals-row"></div>
         <div class="menu-stack">
+          <button id="btn-checkpoint" class="btn btn-primary hidden" type="button">REPRENDRE</button>
           <button id="btn-retry" class="btn btn-primary" type="button">NOUVELLE TENTATIVE</button>
           <button id="btn-go-title" class="btn btn-ghost" type="button">MENU PRINCIPAL</button>
         </div>
@@ -285,12 +292,16 @@
   </div>
 
   <!-- Scripts classiques compatibles file:// et HTTP -->
-  <script src="js/config.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/fx.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/sim.js"></script>
-  <script src="js/render.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/icons.js?v=3"></script>
+  <script src="js/levels.js?v=3"></script>
+  <script src="js/story.js?v=3"></script>
+  <script src="js/audio.js?v=3"></script>
+  <script src="js/fx.js?v=3"></script>
+  <script src="js/world.js?v=3"></script>
+  <script src="js/sim.js?v=3"></script>
+  <script src="js/actors.js?v=3"></script>
+  <script src="js/render.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>
