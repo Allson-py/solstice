@@ -108,7 +108,7 @@
         if (!sq.telegraphed) continue;
         const t = 1 - S.Math.clamp(sq.timer / 0.45, 0, 1);
         ctx.save();
-        ctx.strokeStyle = sq.type === 'boss' ? (sq.variant === 'eclipse' ? '#e879f9' : '#ffbe4f') : '#ff6e3b';
+        ctx.strokeStyle = sq.type === 'boss' ? ((sq.variant === 'eclipse' || sq.variant === 'final') ? '#e879f9' : '#ffbe4f') : '#ff6e3b';
         ctx.lineWidth = 3;
         ctx.globalAlpha = 0.8;
         ctx.beginPath();
@@ -837,14 +837,14 @@
 
     _drawBossBeams(ctx, e, time) {
       if (e.sweepTelegraph <= 0 && !e.sweepActive) return;
-      const beamCount = e.phase >= 2 ? 2 : 1;
+      const beamCount = (e.variant === 'final' && e.phase === 3) ? 3 : (e.phase >= 2 ? 2 : 1);
       for (let i = 0; i < beamCount; i++) {
-        const a = e.clockAngle + i * Math.PI;
+        const a = e.clockAngle + i * (Math.PI * 2 / beamCount);
         const ex = e.x + Math.cos(a) * 560;
         const ey = e.y + Math.sin(a) * 560;
         ctx.save();
         if (e.sweepTelegraph > 0) {
-          ctx.strokeStyle = e.variant === 'eclipse' ? 'rgba(232, 121, 249, 0.75)' : 'rgba(255, 210, 128, 0.72)';
+          ctx.strokeStyle = (e.variant === 'eclipse' || e.variant === 'final') ? 'rgba(232, 121, 249, 0.75)' : 'rgba(255, 210, 128, 0.72)';
           ctx.lineWidth = 2.5;
           ctx.setLineDash([12, 10]);
           ctx.beginPath();
@@ -853,7 +853,7 @@
           ctx.stroke();
           ctx.setLineDash([]);
         } else {
-          ctx.strokeStyle = e.variant === 'eclipse' ? 'rgba(192, 132, 252, 0.5)' : 'rgba(255, 110, 59, 0.45)';
+          ctx.strokeStyle = (e.variant === 'eclipse' || e.variant === 'final') ? 'rgba(192, 132, 252, 0.5)' : 'rgba(255, 110, 59, 0.45)';
           ctx.lineWidth = 24 + Math.sin(time * 35) * 4;
           ctx.lineCap = 'round';
           ctx.beginPath();
@@ -861,7 +861,7 @@
           ctx.lineTo(ex, ey);
           ctx.stroke();
 
-          ctx.strokeStyle = e.variant === 'eclipse' ? '#f5d0fe' : '#fff3c4';
+          ctx.strokeStyle = (e.variant === 'eclipse' || e.variant === 'final') ? '#f5d0fe' : '#fff3c4';
           ctx.lineWidth = 8;
           ctx.beginPath();
           ctx.moveTo(e.x, e.y);
@@ -1120,7 +1120,7 @@
     }
 
     _drawBossBody(ctx, e, time, flashFill) {
-      const eclipse = e.variant === 'eclipse';
+      const eclipse = e.variant === 'eclipse' || e.variant === 'final';
       // Grand anneau engrenage d'horlogerie
       ctx.save();
       ctx.rotate(time * (e.phase === 3 ? 0.9 : 0.45));

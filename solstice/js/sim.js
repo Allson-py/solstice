@@ -5,21 +5,30 @@
   const S = global.SOLSTICE;
 
   const WAVE_TEMPLATES = [
-    // Cycle I : Montée en puissance rapide & lisible
+    // Cycle I : Observatoire Solaire
     { label: 'VAGUE 1', sub: 'L’ÉVEIL DE L’ASTROLABE', groups: [['sentinel', 2], ['crossbow', 1]] },
     { label: 'VAGUE 2', sub: 'LES GARDIENS DU SEUIL', groups: [['sentinel', 2], ['crossbow', 2], ['reaper', 1]] },
     { label: 'VAGUE 3', sub: 'ÉCHO DES PRISMES', groups: [['colossus', 1], ['crossbow', 2], ['reaper', 2], ['priest', 1]] },
-    { label: 'VAGUE 4', sub: 'GARDIEN DU CYCLE I', groups: [['boss', 1]], boss: true },
-    // Cycle II : Éclipse profonde & finale
-    { label: 'VAGUE 5', sub: 'CYCLE II — CENDRES D’OR', groups: [['sentinel', 3], ['priest', 2], ['reaper', 2]] },
-    { label: 'VAGUE 6', sub: 'LA GARDE D’OBSIDIENNE', groups: [['colossus', 2], ['crossbow', 3], ['priest', 1]] },
-    { label: 'VAGUE 7', sub: 'CRÉPUSCULE ÉCARLATE', groups: [['colossus', 2], ['reaper', 3], ['priest', 2], ['crossbow', 2]] },
-    { label: 'VAGUE 8', sub: 'FINALE — SOLSTICE BRISÉ', groups: [['boss', 1], ['crossbow', 2]], boss: true },
-    // Cycle III : Laiton & Encre
-    { label: 'VAGUE 9', sub: 'CYCLE III — LAITON & ENCRE', groups: [['warden', 2], ['hexer', 2], ['crossbow', 2], ['reaper', 2]] },
-    { label: 'VAGUE 10', sub: 'LE SIÈGE DES MÉMOIRES', groups: [['warden', 2], ['colossus', 2], ['hexer', 2], ['priest', 2]] },
-    { label: 'VAGUE 11', sub: 'COURONNE DE LA NUIT', groups: [['warden', 3], ['hexer', 3], ['colossus', 2], ['reaper', 3], ['priest', 2]] },
-    { label: 'VAGUE 12', sub: 'FINALE — ÉCLIPSE ABSOLUE', groups: [['boss', 1], ['hexer', 2]], boss: true, bossVariant: 'eclipse' },
+    { label: 'VAGUE 4', sub: 'LES ÉCLATS DU ZÉNITH', groups: [['sentinel', 3], ['colossus', 1], ['crossbow', 2], ['reaper', 2], ['priest', 1]] },
+    { label: 'VAGUE 5', sub: 'GARDIEN DU CYCLE I', groups: [['boss', 1]], boss: true },
+    // Cycle II : Jardin des Étoiles
+    { label: 'VAGUE 6', sub: 'CYCLE II — CENDRES D’OR', groups: [['sentinel', 3], ['priest', 2], ['reaper', 2]] },
+    { label: 'VAGUE 7', sub: 'LA GARDE D’OBSIDIENNE', groups: [['colossus', 2], ['crossbow', 3], ['priest', 1]] },
+    { label: 'VAGUE 8', sub: 'CRÉPUSCULE ÉCARLATE', groups: [['colossus', 2], ['reaper', 3], ['priest', 2], ['crossbow', 2]] },
+    { label: 'VAGUE 9', sub: 'LE JARDIN DES ÉPINES', groups: [['warden', 2], ['hexer', 1], ['colossus', 2], ['reaper', 3], ['priest', 2]] },
+    { label: 'VAGUE 10', sub: 'FINALE — SOLSTICE BRISÉ', groups: [['boss', 1], ['crossbow', 2]], boss: true },
+    // Cycle III : Abysse de Cristal
+    { label: 'VAGUE 11', sub: 'CYCLE III — LAITON & ENCRE', groups: [['warden', 2], ['hexer', 2], ['crossbow', 2], ['reaper', 2]] },
+    { label: 'VAGUE 12', sub: 'LE SIÈGE DES MÉMOIRES', groups: [['warden', 2], ['colossus', 2], ['hexer', 2], ['priest', 2]] },
+    { label: 'VAGUE 13', sub: 'COURONNE DE LA NUIT', groups: [['warden', 3], ['hexer', 3], ['colossus', 2], ['reaper', 3], ['priest', 2]] },
+    { label: 'VAGUE 14', sub: 'L’ABYSSE EN SURSAUT', groups: [['warden', 3], ['hexer', 3], ['colossus', 3], ['reaper', 3], ['priest', 3]] },
+    { label: 'VAGUE 15', sub: 'FINALE — ÉCLIPSE ABSOLUE', groups: [['boss', 1], ['hexer', 2]], boss: true, bossVariant: 'eclipse' },
+    // Cycle IV : Forge de l’Éclipse
+    { label: 'VAGUE 16', sub: 'FOURNAISE D’AIRAIN', groups: [['warden', 3], ['hexer', 3], ['colossus', 2], ['reaper', 4], ['priest', 2]] },
+    { label: 'VAGUE 17', sub: 'LES ENGRENAGES DU NÉANT', groups: [['warden', 4], ['hexer', 3], ['colossus', 3], ['crossbow', 3], ['priest', 2]] },
+    { label: 'VAGUE 18', sub: 'L’ATTRITION DES ÉTOILES', groups: [['warden', 4], ['hexer', 4], ['colossus', 3], ['reaper', 4], ['priest', 3]] },
+    { label: 'VAGUE 19', sub: 'LE DERNIER BASTION', groups: [['warden', 5], ['hexer', 4], ['colossus', 3], ['reaper', 4], ['priest', 3], ['crossbow', 3]] },
+    { label: 'VAGUE 20', sub: 'FINALE — ÉCLIPSE SUPRÊME', groups: [['boss', 1], ['warden', 2], ['hexer', 2]], boss: true, bossVariant: 'final' },
   ];
 
   class GameSim {
@@ -58,6 +67,10 @@
 
     _hasBonus(id) {
       return !!(this.activeBonuses && this.activeBonuses.some((b) => b.def.id === id));
+    }
+
+    _bossPower() {
+      return 1 + Math.max(0, this.wave - 5) * 0.07;
     }
 
     _talentDmgMul() {
@@ -280,8 +293,8 @@
       }
 
       this.eclipseTarget = tpl.boss
-        ? (tpl.bossVariant === 'eclipse' ? 1.0 : (waveNum >= 8 ? 0.88 : 0.72))
-        : (waveNum >= 9 ? 0.62 : (waveNum >= 5 ? 0.42 : 0.08));
+        ? (tpl.bossVariant === 'final' ? 1.0 : (tpl.bossVariant === 'eclipse' ? 0.96 : (waveNum >= 10 ? 0.88 : 0.72)))
+        : (waveNum >= 16 ? 0.78 : (waveNum >= 11 ? 0.62 : (waveNum >= 6 ? 0.42 : 0.08)));
       this.waveDelay = 0;
       this.starfallTimer = 6;
 
@@ -321,22 +334,26 @@
 
     _spawnEnemy(type, x, y, variant = null) {
       const def = S.ENEMIES[type];
-      const waveScale = 1 + Math.max(0, this.wave - 1) * (type === 'boss' ? 0.09 : 0.07);
-      const hp = Math.round(def.hp * (variant === 'eclipse' ? 1.55 : (type === 'boss' && this.wave >= 8 ? 1.28 : waveScale)));
+      const waveScale = 1 + Math.max(0, this.wave - 1) * 0.07;
+      const bossTier = type === 'boss' ? [5, 10, 15, 20].indexOf(this.wave) : -1;
+      const bossMul = type === 'boss' ? (bossTier >= 0 ? 1.6 + bossTier * 0.55 : 1.5) : 1;
+      const hp = Math.round(def.hp * (type === 'boss' ? bossMul : waveScale));
+      const bossName = variant === 'final' ? 'L’ÉCLIPSE SUPRÊME' : (variant === 'eclipse' ? 'L’ÉCLIPSE ABSOLUE' : def.name);
+      const eclipsePal = variant === 'eclipse' || variant === 'final';
       const e = {
         id: this.nextId++,
         type,
         variant,
-        name: variant === 'eclipse' ? 'L’ÉCLIPSE ABSOLUE' : def.name,
+        name: type === 'boss' ? bossName : def.name,
         x, y,
         vx: 0, vy: 0,
         r: def.radius,
         hp,
         maxHp: hp,
         speed: def.speed,
-        damage: def.damage,
+        damage: type === 'boss' ? Math.round(def.damage * this._bossPower()) : def.damage,
         score: def.score,
-        color: variant === 'eclipse' ? '#e879f9' : def.color,
+        color: eclipsePal ? '#e879f9' : def.color,
         angle: Math.atan2(this.player.y - y, this.player.x - x),
         state: 'idle',
         stateTimer: 0.45 + this.rng() * 0.55,
@@ -1783,6 +1800,11 @@
     }
 
     _aiBoss(e, dt, d, nx, ny) {
+      const power = this._bossPower();
+      const finalBoss = e.variant === 'final';
+      const eclipseBoss = e.variant === 'eclipse' || finalBoss;
+      const cdScale = Math.min(1.4, 0.85 + power * 0.25);
+      const dmg = (base) => Math.round(base * power);
       const hpPct = e.hp / e.maxHp;
       const newPhase = hpPct <= 0.25 ? 3 : (hpPct <= 0.6 ? 2 : 1);
       if (newPhase > e.phase) {
@@ -1791,13 +1813,14 @@
         this._sfx('boss_horn');
         this._shake(0.65);
         this._flash('#ff6e3b', 0.32);
-        const phColor = e.variant === 'eclipse' ? '#e879f9' : '#ffbe4f';
+        const phColor = eclipseBoss ? '#e879f9' : '#ffbe4f';
         this._fxRing(e.x, e.y, 30, 360, phColor, 7, 0.65);
         this._fxText(e.x, e.y - 68, `PHASE ${newPhase}`, phColor, 24, 1.3);
-        if (newPhase === 2 && this.enemies.length < 4) {
-          const summon = e.variant === 'eclipse' ? 'hexer' : 'sentinel';
+        if (newPhase >= 2 && this.enemies.length < (finalBoss ? 6 : 4)) {
+          const summon = eclipseBoss ? 'hexer' : 'sentinel';
           this._spawnEnemy(summon, -240, -140);
           this._spawnEnemy(summon, 240, -140);
+          if (finalBoss && newPhase === 3) this._spawnEnemy('warden', 0, -260);
         }
       }
 
@@ -1816,20 +1839,20 @@
           this._sfx('boss_horn');
         }
       } else if (e.sweepActive) {
-        e.clockSpeed = (e.phase === 3 ? 1.25 : (e.phase === 2 ? 0.98 : 0.72)) * e.sweepDir;
+        e.clockSpeed = (e.phase === 3 ? 1.25 : (e.phase === 2 ? 0.98 : 0.72)) * Math.min(1.6, 0.8 + power * 0.3) * e.sweepDir;
         e.clockAngle += e.clockSpeed * dt;
         e.stateTimer -= dt;
-        const beamCount = e.phase >= 2 ? 2 : 1;
+        const beamCount = (finalBoss && e.phase === 3) ? 3 : (e.phase >= 2 ? 2 : 1);
         for (let bi = 0; bi < beamCount; bi++) {
-          const ba = e.clockAngle + bi * Math.PI;
-          this._checkBossBeam(e, ba);
+          const ba = e.clockAngle + bi * (Math.PI * 2 / beamCount);
+          this._checkBossBeam(e, ba, Math.round(18 * power));
         }
         if (e.stateTimer <= 0) e.sweepActive = false;
       }
 
       // Cycle d'attaques variées
       e.attackCooldown -= dt;
-      if (e.attackCooldown <= 0 && e.variant === 'eclipse') {
+      if (e.attackCooldown <= 0 && eclipseBoss) {
         this._bossEclipseAttack(e);
       } else if (e.attackCooldown <= 0) {
         e.bossPattern = (e.bossPattern + 1) % 3;
@@ -1845,104 +1868,108 @@
             const b = this._spawnEnemyBullet(
               e, e.x, e.y, aim + off,
               isKey ? 260 : 295,
-              isKey ? 16 : 12,
+              dmg(isKey ? 16 : 12),
               isKey ? '#fff0a6' : '#ff6e3b',
               isKey ? 12 : 8
             );
             if (isKey) b.keyOrb = true;
           }
-          e.attackCooldown = e.phase === 3 ? 1.45 : 2.05;
+          e.attackCooldown = (e.phase === 3 ? 1.45 : 2.05) / cdScale;
         } else if (e.bossPattern === 1) {
           // Onde de choc + météores télégraphés en phase 2/3
           this.shockwaves.push({
-            x: e.x, y: e.y, r: 44, maxR: 480, speed: e.phase === 3 ? 285 : 240, damage: 20, color: '#ffbe4f', hitPlayer: false,
+            x: e.x, y: e.y, r: 44, maxR: 480, speed: e.phase === 3 ? 285 : 240, damage: dmg(20), color: '#ffbe4f', hitPlayer: false,
           });
           const meteors = e.phase === 3 ? 4 : (e.phase === 2 ? 2 : 1);
           for (let m = 0; m < meteors; m++) {
             const mx = this.player.x + (this.rng() - 0.5) * (m === 0 ? 30 : 260);
             const my = this.player.y + (this.rng() - 0.5) * (m === 0 ? 30 : 260);
             this.hazards.push({
-              type: 'meteor', x: mx, y: my, r: 62, life: 1.05, maxLife: 1.05, damage: 22,
+              type: 'meteor', x: mx, y: my, r: 62, life: 1.05, maxLife: 1.05, damage: dmg(22),
             });
           }
-          e.attackCooldown = e.phase === 3 ? 1.65 : 2.3;
+          e.attackCooldown = (e.phase === 3 ? 1.65 : 2.3) / cdScale;
         } else if (!e.sweepActive && e.sweepTelegraph <= 0) {
           // Lance le balayage des aiguilles
           e.clockAngle = aim + 0.9;
           e.sweepDir = this.rng() > 0.5 ? 1 : -1;
-          e.sweepTelegraph = 0.95;
-          e.attackCooldown = e.phase === 3 ? 2.4 : 3.2;
+          e.sweepTelegraph = 0.95 / cdScale;
+          e.attackCooldown = (e.phase === 3 ? 2.4 : 3.2) / cdScale;
         } else {
           // Spirale d'orbes avec orbe-clé
-          const count = e.phase === 3 ? 12 : 8;
+          const count = (e.phase === 3 ? 12 : 8) + (finalBoss ? 4 : 0);
           for (let k = 0; k < count; k++) {
             const a = (k / count) * Math.PI * 2 + e.animTime;
-            const b = this._spawnEnemyBullet(e, e.x, e.y, a, 215, 12, k === 0 ? '#fff0a6' : '#e879f9', k === 0 ? 11 : 8);
+            const b = this._spawnEnemyBullet(e, e.x, e.y, a, 215, 12, k === 0 ? '#fff0a6' : '#e879f9', dmg(k === 0 ? 11 : 8));
             if (k === 0) b.keyOrb = true;
           }
-          e.attackCooldown = 1.9;
+          e.attackCooldown = 1.9 / cdScale;
         }
       }
     }
 
     _bossEclipseAttack(e) {
+      const power = this._bossPower();
+      const finalBoss = e.variant === 'final';
+      const cdScale = Math.min(1.4, 0.85 + power * 0.25);
+      const dmg = (base) => Math.round(base * power);
       e.bossPattern = (e.bossPattern + 1) % 3;
       const aim = Math.atan2(this.player.y - e.y, this.player.x - e.x);
 
       if (e.bossPattern === 0) {
         // Double couronne d'éclipses, avec un orbe-clé dans chaque anneau
-        const outer = e.phase === 3 ? 12 : 9;
+        const outer = (e.phase === 3 ? 12 : 9) + (finalBoss ? 3 : 0);
         for (let k = 0; k < outer; k++) {
           const a = (k / outer) * Math.PI * 2 + e.animTime;
           const isKey = k === 0;
-          const b = this._spawnEnemyBullet(e, e.x, e.y, a, 195, 13, isKey ? '#fff0a6' : '#c084fc', isKey ? 12 : 8);
+          const b = this._spawnEnemyBullet(e, e.x, e.y, a, 195, 13, isKey ? '#fff0a6' : '#c084fc', dmg(isKey ? 12 : 8));
           if (isKey) b.keyOrb = true;
         }
-        const inner = e.phase >= 2 ? 6 : 4;
+        const inner = (e.phase >= 2 ? 6 : 4) + (finalBoss ? 2 : 0);
         for (let k = 0; k < inner; k++) {
           const a = (k / inner) * Math.PI * 2 - e.animTime * 1.4;
-          this._spawnEnemyBullet(e, e.x, e.y, a, 265, 11, '#e879f9', 8);
+          this._spawnEnemyBullet(e, e.x, e.y, a, 265, 11, '#e879f9', dmg(8));
         }
-        e.attackCooldown = e.phase === 3 ? 1.6 : 2.15;
+        e.attackCooldown = (e.phase === 3 ? 1.6 : 2.15) / cdScale;
       } else if (e.bossPattern === 1) {
         // Pluie d'éclats + onde de choc violette
         this.shockwaves.push({
           x: e.x, y: e.y, r: 48, maxR: 500, speed: e.phase === 3 ? 295 : 250,
-          damage: 20, color: '#e879f9', hitPlayer: false,
+          damage: dmg(20), color: '#e879f9', hitPlayer: false,
         });
-        const meteors = e.phase === 3 ? 4 : (e.phase === 2 ? 3 : 2);
+        const meteors = (e.phase === 3 ? 4 : (e.phase === 2 ? 3 : 2)) + (finalBoss ? 1 : 0);
         for (let m = 0; m < meteors; m++) {
           const mx = this.player.x + (this.rng() - 0.5) * (m === 0 ? 40 : 280);
           const my = this.player.y + (this.rng() - 0.5) * (m === 0 ? 40 : 280);
           this.hazards.push({
-            type: 'meteor', x: mx, y: my, r: 62, life: 1.0, maxLife: 1.0, damage: 22,
+            type: 'meteor', x: mx, y: my, r: 62, life: 1.0, maxLife: 1.0, damage: dmg(22),
           });
         }
-        e.attackCooldown = e.phase === 3 ? 1.75 : 2.35;
+        e.attackCooldown = (e.phase === 3 ? 1.75 : 2.35) / cdScale;
       } else if (!e.sweepActive && e.sweepTelegraph <= 0) {
-        // Balayage double des aiguilles de l'éclipse
+        // Balayage multiple des aiguilles de l'éclipse
         e.clockAngle = aim + 0.9;
         e.sweepDir = this.rng() > 0.5 ? 1 : -1;
-        e.sweepTelegraph = 0.85;
-        e.attackCooldown = e.phase === 3 ? 2.2 : 3.0;
+        e.sweepTelegraph = 0.85 / cdScale;
+        e.attackCooldown = (e.phase === 3 ? 2.2 : 3.0) / cdScale;
       } else {
         // Éventail d'éclats avec orbe-clé
-        const n = e.phase === 3 ? 7 : 5;
+        const n = (e.phase === 3 ? 7 : 5) + (finalBoss ? 2 : 0);
         const mid = Math.floor(n / 2);
         for (let k = 0; k < n; k++) {
           const isKey = k === mid;
           const b = this._spawnEnemyBullet(
             e, e.x, e.y, aim + (k - mid) * 0.22,
             isKey ? 245 : 300, isKey ? 16 : 12,
-            isKey ? '#fff0a6' : '#c084fc', isKey ? 12 : 8
+            isKey ? '#fff0a6' : '#c084fc', dmg(isKey ? 12 : 8)
           );
           if (isKey) b.keyOrb = true;
         }
-        e.attackCooldown = e.phase === 3 ? 1.5 : 2.0;
+        e.attackCooldown = (e.phase === 3 ? 1.5 : 2.0) / cdScale;
       }
     }
 
-    _checkBossBeam(boss, angle) {
+    _checkBossBeam(boss, angle, dmg = 18) {
       const p = this.player;
       const len = 540;
       const ex = boss.x + Math.cos(angle) * len;
@@ -1957,7 +1984,7 @@
         if (p.eclipseTimer > 0) {
           this._triggerEclipse(p.x, p.y);
         } else {
-          this._damagePlayer(18, cx, cy);
+          this._damagePlayer(dmg, cx, cy);
         }
       }
     }

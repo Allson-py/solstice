@@ -1,0 +1,17 @@
+{
+  "name": "SOLSTICE — L’Observatoire d’Éclipse",
+  "short_name": "SOLSTICE",
+  "description": "Rogue-lite d’arène : maîtrisez l’éclipse, les pouvoirs et les reliques à travers 20 vagues.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0713",
+  "theme_color": "#0b0713",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

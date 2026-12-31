@@ -666,8 +666,16 @@
   }, { passive: true });
 
   // Contrôles tactiles activés automatiquement sur écran tactile
-  isTouchDevice = ('ontouchstart' in global || navigator.maxTouchPoints > 0);
+  isTouchDevice = ('ontouchstart' in global || navigator.maxTouchPoints > 0 || (global.matchMedia && global.matchMedia('(pointer: coarse)').matches));
+  dom.hud.classList.toggle('touch-active', isTouchDevice);
   dom.touchControls.classList.toggle('hidden', !isTouchDevice || sim.mode !== 'playing');
+  global.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && !isTouchDevice) {
+      isTouchDevice = true;
+      dom.hud.classList.add('touch-active');
+      dom.touchControls.classList.toggle('hidden', sim.mode !== 'playing');
+    }
+  }, { passive: true });
 
   dom.touchStick.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -871,6 +879,12 @@
     });
 
     global.requestAnimationFrame(frame);
+  }
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    global.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
   }
 
   applySettings();

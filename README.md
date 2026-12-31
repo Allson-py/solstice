@@ -1,6 +1,6 @@
 # SOLSTICE : L’Observatoire d’Éclipse
 
-Jeu d’action et d’arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 12 vagues d’ennemis dans un observatoire céleste, avec trois combats de boss, quatre univers visuels, un pouvoir unique par partie et des pickups temporaires.
+Jeu d’action et d’arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 20 vagues d’ennemis dans un observatoire céleste, avec quatre combats de boss, quatre univers visuels, un pouvoir unique par partie et des pickups temporaires.
 
 Le jeu est écrit en HTML, CSS et JavaScript, avec un rendu Canvas 2D et un son généré par l’API Web Audio. Il n’utilise aucune bibliothèque externe ni étape de compilation.
 
@@ -28,6 +28,12 @@ Les fichiers doivent être rangés ainsi, car `index.html` charge les scripts de
 solstice/
 ├── index.html
 ├── styles.css
+├── manifest.webmanifest
+├── sw.js
+├── icons/
+│   ├── icon.svg
+│   ├── icon-192.png
+│   └── icon-512.png
 └── js/
     ├── config.js
     ├── audio.js
@@ -46,7 +52,7 @@ Tu peux aussi passer par un petit serveur local, par exemple si Python est insta
 python -m http.server 8000
 ```
 
-Puis ouvre `http://localhost:8000`.
+Puis ouvre `http://localhost:8000`. En HTTPS ou sur `localhost`, le jeu est installable comme **PWA** (manifest, icônes et service worker avec cache hors ligne).
 
 ## Commandes
 
@@ -97,15 +103,23 @@ Une relique est proposée après chaque vague, sauf la dernière.
 | 1 | L’Éveil de l’Astrolabe | 2 Sentinelles, 1 Arbalétrier |
 | 2 | Les Gardiens du Seuil | 2 Sentinelles, 2 Arbalétriers, 1 Faucheur |
 | 3 | Écho des Prismes | 1 Colosse, 2 Arbalétriers, 2 Faucheurs, 1 Prêtre |
-| 4 | Gardien du Cycle I | Boss |
-| 5 | Cendres d’Or | 3 Sentinelles, 2 Prêtres, 2 Faucheurs |
-| 6 | La Garde d’Obsidienne | 2 Colosses, 3 Arbalétriers, 1 Prêtre |
-| 7 | Crépuscule Écarlate | 2 Colosses, 3 Faucheurs, 2 Prêtres, 2 Arbalétriers |
-| 8 | Solstice Brisé | Boss, 2 Arbalétriers |
-| 9 | Laiton et Encre | 2 Gardiens de Laiton, 2 Tisserands, 2 Arbalétriers, 2 Faucheurs |
-| 10 | Le Siège des Mémoires | 2 Gardiens de Laiton, 2 Colosses, 2 Tisserands, 2 Prêtres |
-| 11 | Couronne de la Nuit | 3 Gardiens de Laiton, 3 Tisserands, 2 Colosses, 3 Faucheurs, 2 Prêtres |
-| 12 | Éclipse Absolue | Boss final, 2 Tisserands |
+| 4 | Les Éclats du Zénith | 3 Sentinelles, 1 Colosse, 2 Arbalétriers, 2 Faucheurs, 1 Prêtre |
+| 5 | Gardien du Cycle I | Boss |
+| 6 | Cendres d’Or | 3 Sentinelles, 2 Prêtres, 2 Faucheurs |
+| 7 | La Garde d’Obsidienne | 2 Colosses, 3 Arbalétriers, 1 Prêtre |
+| 8 | Crépuscule Écarlate | 2 Colosses, 3 Faucheurs, 2 Prêtres, 2 Arbalétriers |
+| 9 | Le Jardin des Épines | 2 Gardiens de Laiton, 1 Tisserand, 2 Colosses, 3 Faucheurs, 2 Prêtres |
+| 10 | Solstice Brisé | Boss, 2 Arbalétriers |
+| 11 | Laiton et Encre | 2 Gardiens de Laiton, 2 Tisserands, 2 Arbalétriers, 2 Faucheurs |
+| 12 | Le Siège des Mémoires | 2 Gardiens de Laiton, 2 Colosses, 2 Tisserands, 2 Prêtres |
+| 13 | Couronne de la Nuit | 3 Gardiens de Laiton, 3 Tisserands, 2 Colosses, 3 Faucheurs, 2 Prêtres |
+| 14 | L’Abysse en Sursaut | 3 Gardiens de Laiton, 3 Tisserands, 3 Colosses, 3 Faucheurs, 3 Prêtres |
+| 15 | Éclipse Absolue | Boss, 2 Tisserands |
+| 16 | Fournaise d’Airain | 3 Gardiens de Laiton, 3 Tisserands, 2 Colosses, 4 Faucheurs, 2 Prêtres |
+| 17 | Les Engrenages du Néant | 4 Gardiens de Laiton, 3 Tisserands, 3 Colosses, 3 Arbalétriers, 2 Prêtres |
+| 18 | L’Attrition des Étoiles | 4 Gardiens de Laiton, 4 Tisserands, 3 Colosses, 4 Faucheurs, 3 Prêtres |
+| 19 | Le Dernier Bastion | 5 Gardiens de Laiton, 4 Tisserands, 3 Colosses, 4 Faucheurs, 3 Prêtres, 3 Arbalétriers |
+| 20 | Éclipse Suprême | Boss final, 2 Gardiens de Laiton, 2 Tisserands |
 
 ### Univers
 
@@ -113,14 +127,14 @@ Chaque univers change la palette, le ciel, les décors et les motifs de la plate
 
 | Vagues | Univers | Avantage |
 | --- | --- | --- |
-| 1 à 3 | Observatoire Solaire | +20 % d’Éclat Solaire, recharge d’Élan 12 % plus rapide |
-| 4 à 6 | Jardin des Étoiles | +1 PV toutes les 5 s, +1 bouclier par vague |
-| 7 à 9 | Abysse de Cristal | Étourdissement des parades +40 %, tirs renvoyés +25 % de dégâts |
-| 10 à 12 | Forge de l’Éclipse | +20 % de dégâts, Éclat Solaire 15 % moins coûteux |
+| 1 à 5 | Observatoire Solaire | +20 % d’Éclat Solaire, recharge d’Élan 12 % plus rapide |
+| 6 à 10 | Jardin des Étoiles | +1 PV toutes les 5 s, +1 bouclier par vague |
+| 11 à 15 | Abysse de Cristal | Étourdissement des parades +40 %, tirs renvoyés +25 % de dégâts |
+| 16 à 20 | Forge de l’Éclipse | +20 % de dégâts, Éclat Solaire 15 % moins coûteux |
 
 ### Boss et ambiances
 
-L’Horloger du Solstice apparaît aux vagues 4 et 8, et l’Éclipse Absolue à la vague 12. Les boss ont trois phases (changement à 60 % puis 25 % de PV) et utilisent des salves de projectiles, des ondes de choc, des météores et un rayon balayant. Chaque boss joue avec sa propre ambiance chromatique : Éclipse Cramoisie (vague 4), Nuit d’Airain (vague 8) et Néant Astral (vague 12).
+L’Horloger du Solstice apparaît aux vagues 5 et 10, l’Éclipse Absolue à la vague 15 et l’Éclipse Suprême à la vague 20. Chaque boss gagne en PV, en dégâts et en cadence d’attaque au fil des cycles (multiplicateur croissant à partir de la vague 5). Les boss ont trois phases (changement à 60 % puis 25 % de PV) et utilisent des salves de projectiles, des ondes de choc, des météores et un rayon balayant ; l’Éclipse Suprême déploie un triple balayage et renforce ses invocations en phase 3. Chaque boss joue avec sa propre ambiance chromatique : Éclipse Cramoisie (vague 5), Nuit d’Airain (vague 10), Néant Astral (vague 15) et Fournaise du Néant (vague 20).
 
 ## Pouvoir unique de la partie
 
@@ -236,7 +250,10 @@ La progression (records, fragments, talents, réglages) est enregistrée dans le
 | Fichier | Rôle |
 | --- | --- |
 | `index.html` | Structure de la page : HUD, slot Pouvoir, bandeaux de bonus et pickups, menus et écrans |
-| `styles.css` | Mise en forme et adaptation aux petits écrans |
+| `styles.css` | Mise en forme, adaptation responsive et évitement des chevauchements de texte |
+| `manifest.webmanifest` | Manifeste PWA (nom, icônes, mode autonome, couleurs) |
+| `sw.js` | Service worker : mise en cache des fichiers et fonctionnement hors ligne |
+| `icons/` | Icônes PWA (`icon.svg`, `icon-192.png`, `icon-512.png`) |
 | `js/config.js` | Constantes, univers, ambiances de boss, pouvoirs, pickups, bonus, reliques, ennemis, talents et fonctions mathématiques |
 | `js/audio.js` | Musique adaptative et effets sonores synthétisés |
 | `js/fx.js` | Effets visuels : secousses, ralentis, particules, traces au sol |

@@ -328,7 +328,7 @@
       id: 'observatoire',
       roman: 'I',
       name: 'Observatoire Solaire',
-      waves: [1, 3],
+      waves: [1, 5],
       advantage: {
         id: 'zenith_light',
         icon: '☼',
@@ -352,7 +352,7 @@
       id: 'jardin',
       roman: 'II',
       name: 'Jardin des Étoiles',
-      waves: [4, 6],
+      waves: [6, 10],
       advantage: {
         id: 'astral_sap',
         icon: '✿',
@@ -376,7 +376,7 @@
       id: 'abysse',
       roman: 'III',
       name: 'Abysse de Cristal',
-      waves: [7, 9],
+      waves: [11, 15],
       advantage: {
         id: 'abyssal_echo',
         icon: '◈',
@@ -400,7 +400,7 @@
       id: 'forge',
       roman: 'IV',
       name: 'Forge de l’Éclipse',
-      waves: [10, 12],
+      waves: [16, 20],
       advantage: {
         id: 'brass_fire',
         icon: '⚒',
@@ -423,20 +423,25 @@
   ];
 
   S.BOSS_AMBIANCES = {
-    4: {
+    5: {
       name: 'ÉCLIPSE CRAMOISIE',
       skyTop: [46, 12, 18], skyMid: [92, 26, 26], skyHorizon: [150, 48, 32],
       sun: [255, 90, 50], tint: [120, 20, 26], shaft: 'rgba(255,110,59,', shaftRGB: [255, 110, 59],
     },
-    8: {
+    10: {
       name: 'NUIT D’AIRAIN',
       skyTop: [22, 12, 36], skyMid: [56, 26, 62], skyHorizon: [112, 52, 46],
       sun: [255, 180, 90], tint: [86, 28, 70], shaft: 'rgba(255,190,100,', shaftRGB: [255, 190, 100],
     },
-    12: {
+    15: {
       name: 'NÉANT ASTRAL',
       skyTop: [6, 4, 20], skyMid: [28, 10, 54], skyHorizon: [72, 18, 104],
       sun: [232, 121, 249], tint: [96, 18, 132], shaft: 'rgba(192,132,252,', shaftRGB: [192, 132, 252],
+    },
+    20: {
+      name: 'FOURNAISE DU NÉANT',
+      skyTop: [18, 2, 14], skyMid: [66, 10, 34], skyHorizon: [140, 32, 48],
+      sun: [255, 220, 120], tint: [132, 14, 58], shaft: 'rgba(255,159,67,', shaftRGB: [255, 159, 67],
     },
   };
 
