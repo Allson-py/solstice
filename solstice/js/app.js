@@ -905,6 +905,15 @@
     global.requestAnimationFrame(frame);
   }
 
+  // Une ancienne version en ligne installait un mode hors ligne qui bloque les mises à jour : on le retire
+  if ('serviceWorker' in navigator && global.isSecureContext && global.location.protocol !== 'file:') {
+    navigator.serviceWorker.getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .then(() => caches.keys())
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('solstice-')).map((k) => caches.delete(k))))
+      .catch(() => {});
+  }
+
   applySettings();
   renderTitleStats();
   syncModeUI('title');
