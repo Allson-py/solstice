@@ -126,6 +126,7 @@
   };
 
   const save = loadSave();
+  S.World.quality = global.matchMedia('(pointer: coarse)').matches ? 1 : 1.5;
   S.World.buildArenaCache(S.universeForWave(1));
   S.FX.initDecalLayer();
 
@@ -160,7 +161,7 @@
         bannerTimer = 2.4;
       } else if (type === 'power_offer') {
         dom.bannerSub.textContent = 'POUVOIR UNIQUE DE LA PARTIE';
-        dom.bannerMain.textContent = `${payload.icon} ${payload.name} · ramasse l’orbe !`;
+        dom.bannerMain.textContent = `${payload.name} · ramasse l’orbe !`;
         dom.banner.classList.remove('hidden');
         bannerTimer = 2.6;
       } else if (type === 'power_hint') {
@@ -242,7 +243,7 @@
       const card = document.createElement('div');
       card.className = 'talent-card';
       card.innerHTML = `
-        <div class="talent-icon">${t.icon}</div>
+        <div class="talent-icon">${S.iconSvg(t.id)}</div>
         <div class="talent-name">${t.name}</div>
         <div class="talent-level">NIVEAU ${lvl} / ${t.maxLevel}</div>
         <div class="talent-desc">${t.desc(maxed ? lvl : lvl + 1)}</div>
@@ -276,6 +277,7 @@
     dom.relicScreen.classList.toggle('hidden', mode !== 'relic');
     dom.goScreen.classList.toggle('hidden', mode !== 'gameover' && mode !== 'victory');
     dom.hud.classList.toggle('hidden', mode === 'title');
+    dom.hud.classList.toggle('dimmed', mode !== 'playing');
     dom.touchControls.classList.toggle('hidden', !isTouchDevice || mode !== 'playing');
 
     if (mode === 'title') {
@@ -361,7 +363,7 @@
       const chip = document.createElement('span');
       chip.className = 'relic-chip';
       chip.title = `${r.name} — ${r.desc}`;
-      chip.textContent = r.symbol;
+      chip.innerHTML = S.iconSvg(r.id);
       dom.relicStrip.appendChild(chip);
     }
 
@@ -381,7 +383,10 @@
       dom.slotPower.classList.remove('locked');
       dom.slotPower.style.setProperty('--power-color', pw.color);
       dom.slotPower.title = `${pw.name} — ${pw.hint}`;
-      dom.powerIcon.textContent = pw.icon;
+      if (dom.powerIcon.dataset.icon !== pw.id) {
+        dom.powerIcon.dataset.icon = pw.id;
+        dom.powerIcon.innerHTML = S.iconSvg(pw.id);
+      }
       dom.powerName.textContent = pw.active ? `${pw.active.timer.toFixed(1)}s` : (pw.claimed ? (pw.cooldown > 0 ? `${Math.ceil(pw.cooldown)}s` : pw.name) : 'À ramasser');
       const cdRatio = pw.active ? (1 - pw.active.timer / pw.active.max) : (pw.cooldown > 0 ? pw.cooldown / (pw.maxCooldown || 22) : 0);
       const powerCd = pw.claimed ? cdRatio : 1;
@@ -426,6 +431,7 @@
 
     if (h.boss) {
       dom.bossHud.classList.remove('hidden');
+      dom.universeChip.classList.add('hidden');
       if (dom.ambianceTag) {
         dom.ambianceTag.textContent = h.ambiance ? h.ambiance.name : '';
         dom.ambianceTag.classList.toggle('hidden', !h.ambiance);
@@ -443,6 +449,7 @@
       prevBossHp = h.boss.hp;
     } else {
       dom.bossHud.classList.add('hidden');
+      dom.universeChip.classList.remove('hidden');
       prevBossHp = null;
     }
 
@@ -466,7 +473,7 @@
       btn.type = 'button';
       btn.className = 'relic-card';
       btn.innerHTML = `
-        <div class="relic-icon">${relic.symbol}</div>
+        <div class="relic-icon">${S.iconSvg(relic.id)}</div>
         <div class="relic-rarity">${relic.rarity}</div>
         <div class="relic-name">${relic.name}</div>
         <div class="relic-desc">${relic.desc}</div>
@@ -904,6 +911,10 @@
 
     global.requestAnimationFrame(frame);
   }
+
+  document.querySelectorAll('[data-icon]').forEach((el) => {
+    if (S.hasIcon(el.dataset.icon)) el.innerHTML = S.iconSvg(el.dataset.icon);
+  });
 
   applySettings();
   renderTitleStats();

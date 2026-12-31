@@ -1,3 +1,16 @@
+@font-face {
+  font-family: "Cinzel";
+  src: url("fonts/cinzel-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cinzel";
+  src: url("fonts/cinzel-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
 /* SOLSTICE — Palette crépusculaire méditerranéenne & laiton astrale */
 :root {
   --bg-deep: #111524;
@@ -14,7 +27,7 @@
   --teal: #2dd4bf;
   --teal-deep: #0f766e;
   --shadow: rgba(6, 8, 16, 0.72);
-  --font-display: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  --font-display: "Cinzel", Georgia, "Palatino Linotype", "Book Antiqua", serif;
   --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -83,6 +96,7 @@ html, body {
   backdrop-filter: blur(6px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   min-width: 228px;
+  max-width: 290px;
 }
 
 .vital-row {
@@ -202,7 +216,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
+  gap: 16px;
+  margin-top: 9px;
   min-height: 16px;
 }
 
@@ -230,6 +245,8 @@ html, body {
 
 .relic-strip {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px;
   align-items: center;
 }
@@ -341,7 +358,7 @@ html, body {
   grid-row: 3;
   align-self: start;
   justify-self: center;
-  transform: translateY(-36px);
+  transform: translateY(calc(-100% - 10px));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -407,30 +424,30 @@ html, body {
   text-transform: uppercase;
 }
 
+/* Barre de boss épurée : pas de panneau, pour laisser voir le haut de l'arène */
 .boss-hud {
-  width: min(440px, 52vw);
-  background: rgba(15, 14, 26, 0.85);
-  border: 1px solid rgba(255, 110, 59, 0.65);
-  border-radius: 8px;
-  padding: 7px 12px 9px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  width: min(460px, 52vw);
+  padding: 2px 12px 6px;
+  text-shadow: 0 1px 4px #000, 0 0 14px #000;
 }
 
 .boss-name {
   font-family: var(--font-display);
-  font-size: 13px;
-  letter-spacing: 0.2em;
-  color: #ffd9a0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #ffe3b0;
   margin-bottom: 5px;
   text-transform: uppercase;
 }
 
 .boss-bar-wrap {
   position: relative;
-  height: 12px;
-  background: #0d0e19;
-  border: 1px solid rgba(255, 190, 79, 0.4);
-  border-radius: 3px;
+  height: 9px;
+  background: rgba(13, 10, 22, 0.85);
+  border: 1px solid rgba(255, 206, 120, 0.75);
+  border-radius: 5px;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
 
@@ -574,8 +591,9 @@ html, body {
 
 .banner-main {
   font-family: var(--font-display);
-  font-size: clamp(24px, 4vw, 40px);
-  letter-spacing: 0.12em;
+  font-size: clamp(18px, 2.3vw, 32px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
   color: var(--ivory);
   text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
 }
@@ -679,42 +697,37 @@ html, body {
 }
 
 .screen-title {
-  background: linear-gradient(180deg, rgba(12, 15, 28, 0.35) 0%, rgba(12, 15, 28, 0.7) 100%);
-  backdrop-filter: blur(1.5px);
+  background: none;
+  backdrop-filter: none;
 }
+
+.screen-title { justify-content: flex-start; }
+
+.title-panel .menu-stack { margin: 0; }
 
 .title-panel {
-  text-align: center;
-  max-width: 680px;
-  width: 100%;
-  padding: 30px 28px 26px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(18, 22, 38, 0.76), rgba(14, 16, 28, 0.86));
-  border: 1px solid var(--border-brass);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 246, 229, 0.15);
-}
-
-.emblem {
-  margin-bottom: 6px;
-  filter: drop-shadow(0 0 16px rgba(255, 190, 79, 0.45));
+  width: min(520px, 46vw);
+  margin: auto 0 auto clamp(0px, 5vw, 90px) !important;
+  padding: 10px 12px;
 }
 
 .game-title {
   font-family: var(--font-display);
-  font-size: clamp(44px, 7.5vw, 76px);
-  letter-spacing: 0.24em;
-  font-weight: 400;
-  color: var(--ivory);
-  text-indent: 0.24em;
-  text-shadow: 0 4px 28px rgba(255, 190, 79, 0.28);
+  font-size: clamp(40px, 6vw, 82px);
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: transparent;
+  background: linear-gradient(180deg, #fffaf0 15%, #ffd98a 55%, #d98a3a 95%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  filter: drop-shadow(0 4px 22px rgba(255, 150, 60, 0.45));
   line-height: 1.05;
 }
 
 .game-subtitle {
   font-family: var(--font-display);
-  font-style: italic;
   font-size: 16px;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   color: var(--gold);
   margin-top: 6px;
   margin-bottom: 18px;
@@ -722,7 +735,6 @@ html, body {
 
 .title-stats {
   display: flex;
-  justify-content: center;
   gap: 18px;
   flex-wrap: wrap;
   margin-bottom: 20px;
@@ -742,7 +754,7 @@ html, body {
   gap: 10px;
   align-items: center;
   width: 100%;
-  max-width: 320px;
+  max-width: 340px;
   margin: 0 auto;
 }
 
@@ -803,9 +815,8 @@ html, body {
 .controls-legend {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 8px 12px;
-  margin-top: 22px;
+  margin-top: 26px;
   padding-top: 16px;
   border-top: 1px solid rgba(228, 183, 103, 0.2);
 }
@@ -1265,6 +1276,10 @@ html, body {
 .overlay > * { margin: auto; }
 
 @media (orientation: portrait) {
+  .title-panel { width: 100%; margin: auto auto 0 !important; text-align: center; }
+  .title-panel .menu-stack { margin: 0 auto; }
+  .title-stats, .controls-legend { justify-content: center; }
+  .game-title { font-size: min(13vw, 82px); }
   .touch-ui .hud {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto 1fr;
@@ -1292,6 +1307,9 @@ html, body {
 @media (orientation: portrait) and (max-width: 360px) {
   .touch-ui .touch-buttons { --tb: 48px; }
   .touch-ui .relic-strip { display: none; }
+  .touch-ui .btn { padding: 10px 12px; font-size: 12px; letter-spacing: 0.06em; }
+  .touch-ui .game-subtitle { font-size: 13px; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .touch-ui .menu-stack { gap: 7px; }
   .touch-ui .touch-controls { padding-left: 12px; padding-right: 12px; }
   .touch-ui .hud-bottom-info { bottom: 196px; }
 }
@@ -1312,9 +1330,13 @@ html, body {
   .touch-ui .boss-hud { width: 34vw; padding: 4px 10px 6px; }
   .touch-ui .boss-name { font-size: 10px; letter-spacing: 0.08em; margin-bottom: 3px; }
   .touch-ui .ambiance-tag { display: none; }
-  .touch-ui .title-panel { padding: 14px 24px; }
-  .touch-ui .emblem { display: none; }
   .touch-ui .game-title { font-size: 40px; }
   .touch-ui .game-subtitle { margin-bottom: 10px; }
   .touch-ui .title-stats { margin-bottom: 10px; }
 }
+
+.ico { width: 1.2em; height: 1.2em; display: block; }
+.relic-chip .ico { width: 15px; height: 15px; }
+.touch-ui .relic-chip .ico { width: 13px; height: 13px; }
+.skill-icon .ico { width: 21px; height: 21px; margin-bottom: 2px; }
+.hud.dimmed .banner, .hud.dimmed .hud-bottom-info { visibility: hidden; }

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>SOLSTICE — L'Observatoire d'Éclipse</title>
+  <meta name="theme-color" content="#0a0c1c">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -77,37 +78,37 @@
       <!-- Barre de compétences façon ARPG/MOBA -->
       <div id="skill-bar" class="skill-bar">
         <div class="skill-slot" data-skill="move" title="Tap Clic G : Frapper | Maintenir Clic G : Se déplacer">
-          <div class="skill-icon">⚔</div>
+          <div class="skill-icon" data-icon="attack"></div>
           <div class="skill-key">CLIC G</div>
           <div class="skill-name">Frappe / Dépl.</div>
         </div>
         <div class="skill-slot" id="slot-parry" data-skill="parry" title="Bloquer, renvoyer les tirs et repousser">
           <div class="skill-cd" id="cd-parry"></div>
-          <div class="skill-icon">⛨</div>
+          <div class="skill-icon" data-icon="parry"></div>
           <div class="skill-key">D / CLIC D</div>
           <div class="skill-name">Parer</div>
         </div>
         <div class="skill-slot" id="slot-dash" data-skill="dash" title="Élan rapide (traverse les tirs pour Éclipse)">
           <div class="skill-cd" id="cd-dash"></div>
-          <div class="skill-icon">»</div>
+          <div class="skill-icon" data-icon="dash"></div>
           <div class="skill-key">A / ESP</div>
           <div class="skill-name">Élan</div>
         </div>
         <div class="skill-slot" id="slot-lance" data-skill="lance" title="Lance astrale perforante longue portée">
           <div class="skill-cd" id="cd-lance"></div>
-          <div class="skill-icon">➤</div>
+          <div class="skill-icon" data-icon="lance"></div>
           <div class="skill-key">Z</div>
           <div class="skill-name">Lance</div>
         </div>
         <div class="skill-slot" id="slot-whirl" data-skill="whirl" title="Onde circulaire qui blesse et repousse">
           <div class="skill-cd" id="cd-whirl"></div>
-          <div class="skill-icon">❂</div>
+          <div class="skill-icon" data-icon="whirl"></div>
           <div class="skill-key">Q</div>
           <div class="skill-name">Tourbillon</div>
         </div>
         <div class="skill-slot skill-ult" id="slot-burst" data-skill="burst" title="Convertit les tirs ennemis en lances dorées">
           <div class="skill-cd" id="cd-burst"></div>
-          <div class="skill-icon">✹</div>
+          <div class="skill-icon" data-icon="burst"></div>
           <div class="skill-key">S</div>
           <div class="skill-name">Éclat</div>
         </div>
@@ -150,15 +151,6 @@
     <!-- Écran Titre -->
     <div id="screen-title" class="overlay screen-title">
       <div class="title-panel">
-        <div class="emblem">
-          <svg viewBox="0 0 120 120" width="84" height="84" aria-hidden="true">
-            <circle cx="60" cy="60" r="46" fill="none" stroke="#e4b767" stroke-width="1.5" stroke-dasharray="6 4"/>
-            <circle cx="60" cy="60" r="34" fill="none" stroke="#e6cfa8" stroke-width="1"/>
-            <circle cx="60" cy="60" r="20" fill="#181c30" stroke="#ffbe4f" stroke-width="2.5"/>
-            <path d="M60 10 L65 28 L60 22 L55 28 Z M60 110 L65 92 L60 98 L55 92 Z M10 60 L28 55 L22 60 L28 65 Z M110 60 L92 55 L98 60 L92 65 Z" fill="#e4b767"/>
-            <path d="M51 45 A17 17 0 1 0 51 75 A12 12 0 1 1 51 45 Z" fill="#ffbe4f"/>
-          </svg>
-        </div>
         <h1 class="game-title">SOLSTICE</h1>
         <p class="game-subtitle">L'Observatoire d'Éclipse</p>
 
@@ -278,10 +270,12 @@
 
   <!-- Scripts classiques compatibles file:// et HTTP -->
   <script src="js/config.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/world.js"></script>
   <script src="js/sim.js"></script>
+  <script src="js/actors.js"></script>
   <script src="js/render.js"></script>
   <script src="js/app.js"></script>
 </body>
