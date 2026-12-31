@@ -1185,14 +1185,136 @@ html, body {
     gap: 10px;
   }
   .relic-card {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 14px;
     text-align: left;
     padding: 14px;
   }
-  .relic-icon { width: 42px; height: 42px; font-size: 20px; flex-shrink: 0; }
+  .relic-icon { width: 42px; height: 42px; font-size: 20px; grid-row: 1 / span 3; }
   .relic-key { display: none; }
   .vital-card { min-width: 170px; padding: 8px 10px; }
   .score-card { min-width: 96px; padding: 6px 10px; }
   .score-val { font-size: 18px; }
   .boss-hud { width: 70vw; }
+}
+
+/* Interface tactile (doigt = pointeur principal) : les boutons tactiles remplacent la barre de compétences */
+.touch-ui .skill-bar,
+.touch-ui .controls-legend,
+.touch-ui .universe-advantage { display: none; }
+
+.touch-ui .touch-buttons {
+  --tb: 56px;
+  grid-template-columns: repeat(3, var(--tb));
+  gap: 8px;
+  pointer-events: none;
+}
+
+.touch-ui .tbtn {
+  --cd: 0%;
+  width: var(--tb);
+  height: var(--tb);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  pointer-events: auto;
+  background: linear-gradient(0deg, rgba(8, 10, 18, 0.85) var(--cd), rgba(48, 52, 80, 0.72) var(--cd));
+}
+
+.touch-ui .tbtn-power { grid-area: 1 / 2; }
+.touch-ui .tbtn-burst { grid-area: 1 / 3; }
+.touch-ui .tbtn-lance { grid-area: 2 / 1; }
+.touch-ui .tbtn-whirl { grid-area: 2 / 2; }
+.touch-ui .tbtn-parry { grid-area: 2 / 3; }
+.touch-ui .tbtn-dash { grid-area: 3 / 1; }
+.touch-ui .tbtn-attack {
+  grid-area: 3 / 2 / 4 / 4;
+  width: 100%;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.touch-ui .hud { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.touch-ui .hud-actions { flex-direction: row; }
+.touch-ui .touch-stick { flex-shrink: 0; }
+.touch-ui .vital-card { max-width: 230px; }
+.touch-ui .relic-strip { flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
+.touch-ui .relic-chip { width: 18px; height: 18px; font-size: 10px; }
+.touch-ui .dash-row { gap: 10px; }
+.touch-ui .icon-btn { width: 40px; height: 40px; }
+
+.touch-ui .hud-bottom-info {
+  position: absolute;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: 280px;
+}
+.touch-ui .power-toast {
+  max-width: 100%;
+  padding: 5px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+}
+
+/* Les menus plus hauts que l'écran défilent au lieu d'être coupés */
+.overlay {
+  align-items: flex-start;
+  overflow-y: auto;
+}
+.overlay > * { margin: auto; }
+
+@media (orientation: portrait) {
+  .touch-ui .hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    gap: 6px 8px;
+  }
+  .touch-ui .hud-top-right { grid-column: 2; }
+  .touch-ui .hud-top-center { grid-column: 1 / -1; grid-row: 2; gap: 4px; }
+  .touch-ui .hud-top-left { justify-self: stretch; }
+  .touch-ui .vital-card { min-width: 0; }
+  .touch-ui .hud-actions { flex-direction: column; }
+  .touch-ui .universe-chip,
+  .touch-ui .ambiance-tag { display: none; }
+  .touch-ui .wave-badge { padding: 3px 12px; }
+  .touch-ui .boss-hud { padding: 4px 10px 6px; }
+  .touch-ui .boss-name { font-size: 10px; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .touch-ui .hud-bottom-info {
+    width: 88vw;
+    max-width: 88vw;
+    bottom: calc(222px + env(safe-area-inset-bottom));
+  }
+  .touch-ui .banner { width: 100%; padding: 10px 16px; }
+  .touch-ui .banner-sub { letter-spacing: 0.1em; font-size: 11px; }
+}
+
+@media (orientation: portrait) and (max-width: 360px) {
+  .touch-ui .touch-buttons { --tb: 48px; }
+  .touch-ui .relic-strip { display: none; }
+  .touch-ui .touch-controls { padding-left: 12px; padding-right: 12px; }
+  .touch-ui .hud-bottom-info { bottom: 196px; }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .touch-ui .universe-chip { display: none; }
+  .touch-ui .hud-top-center { gap: 4px; }
+  .touch-ui .wave-badge { padding: 3px 12px; }
+  .touch-ui .vital-card { min-width: 180px; max-width: 220px; padding: 7px 10px; }
+  .touch-ui .banner-main { font-size: 20px; }
+  .touch-ui .overlay { padding: 10px; }
+  .touch-ui .modal-wide { padding: 14px 16px; }
+  .touch-ui .modal-title { margin-bottom: 10px; font-size: 22px; }
+  .touch-ui .relic-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .touch-ui .relic-card { display: flex; text-align: center; gap: 6px; padding: 12px; }
+  .touch-ui .relic-name { font-size: 17px; }
+  .touch-ui .relic-desc { font-size: 12px; }
+  .touch-ui .boss-hud { width: 34vw; padding: 4px 10px 6px; }
+  .touch-ui .boss-name { font-size: 10px; letter-spacing: 0.08em; margin-bottom: 3px; }
+  .touch-ui .ambiance-tag { display: none; }
+  .touch-ui .title-panel { padding: 14px 24px; }
+  .touch-ui .emblem { display: none; }
+  .touch-ui .game-title { font-size: 40px; }
+  .touch-ui .game-subtitle { margin-bottom: 10px; }
+  .touch-ui .title-stats { margin-bottom: 10px; }
 }

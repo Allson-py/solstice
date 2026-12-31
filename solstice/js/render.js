@@ -27,13 +27,15 @@
       // Cadrage responsive : laisse de l'air pour le bandeau de vague en haut ET la barre de sorts en bas
       const minDim = Math.min(this.width, this.height);
       this.baseScale = S.Math.clamp(minDim / 1270, 0.36, 0.98);
+      // Portrait tactile : remonte l'arène pour dégager le joystick et les boutons
+      this.centerY = this.height / 2 - (this.touchUi && this.height > this.width ? this.height * 0.07 : 0);
     }
 
     screenToWorld(sx, sy) {
       const scale = this.baseScale * (1 + (S.FX ? S.FX.zoomImpulse : 0));
       return {
         x: (sx - this.width / 2) / scale + this.camX,
-        y: (sy - this.height / 2) / scale + this.camY,
+        y: (sy - this.centerY) / scale + this.camY,
       };
     }
 
@@ -68,7 +70,7 @@
       // Caméra monde + trauma shake
       const zoom = this.baseScale * (1 + fx.zoomImpulse);
       ctx.save();
-      ctx.translate(w / 2 + fx.shakeX, h / 2 + fx.shakeY);
+      ctx.translate(w / 2 + fx.shakeX, this.centerY + fx.shakeY);
       ctx.rotate(fx.shakeRot);
       ctx.scale(zoom, zoom);
       ctx.translate(-this.camX, -this.camY);

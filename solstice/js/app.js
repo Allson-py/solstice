@@ -128,16 +128,24 @@
   const save = loadSave();
   S.World.buildArenaCache(S.universeForWave(1));
   S.FX.initDecalLayer();
+
+  // Contrôles tactiles sur tout écran tactile ; interface compacte si le doigt est le pointeur principal
+  const isTouchDevice = ('ontouchstart' in global || navigator.maxTouchPoints > 0);
+  const isTouchUi = isTouchDevice && global.matchMedia('(pointer: coarse)').matches;
+  document.body.classList.toggle('touch-ui', isTouchUi);
+
   const renderer = new S.Renderer(dom.canvas);
+  renderer.touchUi = isTouchUi;
+  renderer.resize();
 
   let bannerTimer = 0;
   let powerToastTimer = 0;
+  let chronoToastShown = false;
   let lastOverlay = null; // pour fermer proprement la fenêtre Options vers Pause/Titre
   let prevHp = 100;
   let hpTrailTimeout = null;
   let prevBossHp = null;
   let bossTrailTimeout = null;
-  let isTouchDevice = false;
 
   const sim = new S.GameSim({
     seed: Date.now(),
@@ -156,7 +164,9 @@
         dom.banner.classList.remove('hidden');
         bannerTimer = 2.6;
       } else if (type === 'power_hint') {
-        dom.powerToast.textContent = payload.text;
+        dom.powerToast.textContent = isTouchUi
+          ? payload.text.replace('Appuie sur [R]', 'Touche POUV.').replace('clique la', 'touche la')
+          : payload.text;
         dom.powerToast.classList.remove('hidden');
         powerToastTimer = 6.5;
       } else if (type === 'hud_sync') {
@@ -172,6 +182,10 @@
   });
 
   sim.setTalents(save.talents);
+
+  // Variante de pouvoir pour les tests : ?power=solar_nova, etc.
+  const powerParam = new URLSearchParams(global.location.search).get('power');
+  if (powerParam) sim.forcedPower = S.powerForId(powerParam);
 
   // Expose une référence légère pour le débogage / inspection
   global.SOLSTICE_APP = { sim, renderer, save };
@@ -243,9 +257,7 @@
           save.fragments -= cost;
           save.talents[t.id] = lvl + 1;
           persistSave(save);
-  sim.setTalents(save.talents);
-  const powerParam = new URLSearchParams(global.location.search).get('power');
-  if (powerParam) sim.forcedPower = S.powerForId(powerParam);
+          sim.setTalents(save.talents);
           S.Audio.unlock();
           S.Audio.play('talent');
           renderTalents();
@@ -307,7 +319,9 @@
     const ready = h.energy >= h.burstCost;
     dom.energyFill.classList.toggle('ready', ready);
     dom.energyLabel.classList.toggle('ready', ready);
-    dom.energyLabel.textContent = ready ? 'ÉCLAT PRÊT [S] !' : 'ÉCLAT [S]';
+    dom.energyLabel.textContent = isTouchUi
+      ? (ready ? 'ÉCLAT PRÊT !' : 'ÉCLAT')
+      : (ready ? 'ÉCLAT PRÊT [S] !' : 'ÉCLAT [S]');
 
     // Mise à jour de la barre de compétences (AZQS + D)
     const setCd = (el, slot, ratio) => {
@@ -322,6 +336,16 @@
     setCd(dom.cdWhirl, dom.slotWhirl, h.whirlMaxCd ? h.whirlCooldown / h.whirlMaxCd : 0);
     setCd(dom.cdBurst, dom.slotBurst, ready ? 0 : 1 - ePct / 100);
     if (dom.slotBurst) dom.slotBurst.classList.toggle('ready-ult', ready);
+
+    // Même information de recharge sur les boutons tactiles
+    const setTouchCd = (id, ratio) => {
+      document.getElementById(id).style.setProperty('--cd', `${Math.round(S.Math.clamp(ratio, 0, 1) * 100)}%`);
+    };
+    setTouchCd('tbtn-parry', h.parryMaxCd ? h.parryCooldown / h.parryMaxCd : 0);
+    setTouchCd('tbtn-dash', h.dashCharges > 0 ? 0 : (1 - (h.dashRechargeRatio || 0)));
+    setTouchCd('tbtn-lance', h.lanceMaxCd ? h.lanceCooldown / h.lanceMaxCd : 0);
+    setTouchCd('tbtn-whirl', h.whirlMaxCd ? h.whirlCooldown / h.whirlMaxCd : 0);
+    setTouchCd('tbtn-burst', ready ? 0 : 1 - ePct / 100);
 
     // Charges d'Élan
     dom.dashDiamonds.innerHTML = '';
@@ -360,14 +384,22 @@
       dom.powerIcon.textContent = pw.icon;
       dom.powerName.textContent = pw.active ? `${pw.active.timer.toFixed(1)}s` : (pw.claimed ? (pw.cooldown > 0 ? `${Math.ceil(pw.cooldown)}s` : pw.name) : 'À ramasser');
       const cdRatio = pw.active ? (1 - pw.active.timer / pw.active.max) : (pw.cooldown > 0 ? pw.cooldown / (pw.maxCooldown || 22) : 0);
-      setCd(dom.cdPower, null, pw.claimed ? cdRatio : 1);
+      const powerCd = pw.claimed ? cdRatio : 1;
+      dom.cdPower.style.height = `${Math.round(S.Math.clamp(powerCd, 0, 1) * 100)}%`;
+      setTouchCd('tbtn-power', powerCd);
       dom.slotPower.classList.toggle('locked', !pw.claimed);
       dom.slotPower.classList.toggle('ready', pw.claimed && !pw.active && pw.cooldown <= 0);
       dom.slotPower.classList.toggle('active', !!pw.active);
-      if (pw.active && pw.active.id === 'chrono_line') {
-        dom.powerToast.textContent = `TEMPS FIGÉ · ${pw.active.timer.toFixed(1)} s · ${pw.active.waypoints} point(s) cliqué(s) puis ONE SHOT !`;
-        dom.powerToast.classList.remove('hidden');
-      }
+    }
+    // Le bandeau de Chrono-Ligne suit l'état du pouvoir, pas un minuteur (un ralenti les désynchroniserait)
+    if (pw && pw.active && pw.active.id === 'chrono_line') {
+      dom.powerToast.textContent = `TEMPS FIGÉ · ${pw.active.timer.toFixed(1)} s · ${pw.active.waypoints} point(s) ${isTouchUi ? 'tracé(s)' : 'cliqué(s)'} puis ONE SHOT !`;
+      dom.powerToast.classList.remove('hidden');
+      powerToastTimer = 0;
+      chronoToastShown = true;
+    } else if (chronoToastShown) {
+      dom.powerToast.classList.add('hidden');
+      chronoToastShown = false;
     }
     if (dom.bonusStrip) {
       dom.bonusStrip.innerHTML = '';
@@ -665,8 +697,6 @@
     if (sim.mode === 'playing') sim.bufferAction('burst');
   }, { passive: true });
 
-  // Contrôles tactiles activés automatiquement sur écran tactile
-  isTouchDevice = ('ontouchstart' in global || navigator.maxTouchPoints > 0);
   dom.touchControls.classList.toggle('hidden', !isTouchDevice || sim.mode !== 'playing');
 
   dom.touchStick.addEventListener('pointerdown', (e) => {
@@ -678,11 +708,13 @@
   dom.touchStick.addEventListener('pointermove', (e) => {
     if (e.pointerId === touchMove.activeId) updateStick(e);
   });
-  dom.touchStick.addEventListener('pointerup', () => {
+  const releaseStick = () => {
     touchMove.activeId = null;
     touchMove.x = 0; touchMove.y = 0;
     dom.touchKnob.style.transform = 'translate(0, 0)';
-  });
+  };
+  dom.touchStick.addEventListener('pointerup', releaseStick);
+  dom.touchStick.addEventListener('pointercancel', releaseStick);
 
   function updateStick(e) {
     const r = dom.touchStick.getBoundingClientRect();
