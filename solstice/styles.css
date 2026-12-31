@@ -1210,6 +1210,61 @@ html, body {
   .boss-hud { width: 70vw; }
 }
 
+/* La voix : murmure au centre haut de l'écran, sans cadre */
+.voice {
+  position: absolute;
+  top: 21%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, 84vw);
+  text-align: center;
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.4;
+  color: #f3e9ff;
+  text-shadow: 0 0 3px #05030c, 0 0 8px #05030c, 0 1px 14px #05030c, 0 0 22px #05030c;
+  pointer-events: none;
+  animation: voice-in 1.1s ease-out;
+}
+.voice.memory { color: #ffeab0; }
+/* L'autre voix est chaude, droite, plus proche */
+.voice.other { color: #ffd2b8; font-style: normal; font-size: 19px; }
+.title-whisper { font-style: italic; font-size: 14px; color: rgba(243, 233, 255, 0.8); margin: 0 0 12px; }
+.title-whisper:empty { display: none; }
+.menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.menu-row .btn { min-width: 0; width: 100%; }
+.journal #journal-body { text-align: left; }
+.results-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+@media (orientation: portrait) and (max-width: 360px) {
+  /* Très petit écran avec une partie à reprendre : on garde l'essentiel */
+  .btn-continue-shown .game-subtitle, .btn-continue-shown .title-stats { display: none; }
+  .btn-continue-shown .title-whisper { margin-bottom: 8px; }
+}
+.journal h3 { font-family: var(--font-display); font-weight: 400; color: var(--gold); margin: 14px 0 6px; }
+.journal ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.journal li { padding: 8px 12px; border-left: 2px solid var(--gold); background: rgba(255, 255, 255, 0.04); line-height: 1.45; font-size: 14px; }
+.journal li.unknown { border-left-color: rgba(255, 255, 255, 0.2); color: rgba(245, 240, 225, 0.5); font-style: italic; }
+@keyframes voice-in {
+  from { opacity: 0; letter-spacing: 0.08em; }
+  to { opacity: 1; letter-spacing: 0; }
+}
+.scene-text, .go-voice {
+  max-width: 560px;
+  margin: -8px auto 20px;
+  text-align: center;
+  font-style: italic;
+  line-height: 1.5;
+  color: rgba(245, 240, 225, 0.86);
+}
+.go-voice { margin: -10px auto 14px; font-size: 14px; }
+.relic-grid[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 260px)); justify-content: center; }
+.scene .relic-desc { font-style: italic; }
+@media (max-width: 720px) and (orientation: portrait) {
+  .relic-grid[data-count="2"] { grid-template-columns: 1fr; }
+  .voice { top: 27%; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .voice { animation: none; } }
+
 /* Interface tactile (doigt = pointeur principal) : les boutons tactiles remplacent la barre de compétences */
 .touch-ui .skill-bar,
 .touch-ui .controls-legend,

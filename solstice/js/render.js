@@ -208,6 +208,18 @@
       // 17b) Rayons volumétriques subtils venant de la source de l'univers (haut-gauche)
       this._drawSunShafts(ctx, ec, sim.time, uni, amb);
 
+      // Vagues dans le noir : la lumière ne vient plus que du Gardien
+      if (sim.dark && sim.mode !== 'title') {
+        const p = sim.player;
+        const lr = 330 + Math.sin(sim.time * 1.3) * 14;
+        const ng = ctx.createRadialGradient(p.x, p.y, 60, p.x, p.y, lr);
+        ng.addColorStop(0, 'rgba(4, 3, 12, 0)');
+        ng.addColorStop(0.55, 'rgba(4, 3, 12, 0.35)');
+        ng.addColorStop(1, 'rgba(4, 3, 12, 0.86)');
+        ctx.fillStyle = ng;
+        ctx.fillRect(p.x - 3000, p.y - 3000, 6000, 6000);
+      }
+
       // 18) Nombres & callouts flottants
       this._drawTexts(ctx, fx.texts);
 
@@ -220,6 +232,17 @@
         eg.addColorStop(0, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, 0)`);
         eg.addColorStop(1, `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${0.42 * ec})`);
         ctx.fillStyle = eg;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Le doute resserre lentement le champ de vision
+      if (sim.doubt > 0 && sim.mode !== 'title') {
+        const k = Math.min(1, sim.doubt / 9);
+        const breath = 0.9 + Math.sin(sim.time * 0.8) * 0.1;
+        const dg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * (0.52 - k * 0.08), w / 2, h / 2, Math.max(w, h) * 0.7);
+        dg.addColorStop(0, 'rgba(6, 4, 14, 0)');
+        dg.addColorStop(1, `rgba(6, 4, 14, ${0.62 * k * breath})`);
+        ctx.fillStyle = dg;
         ctx.fillRect(0, 0, w, h);
       }
 
@@ -868,6 +891,8 @@
 
       ctx.save();
       ctx.translate(e.x, e.y);
+      // Un ennemi imaginaire ne se trahit que par de brefs décrochages
+      if (e.phantom) ctx.globalAlpha = Math.sin(time * 9 + e.id * 1.7) > 0.86 ? 0.25 : 0.86;
       S.drawEnemyBody(ctx, e, time, vis);
 
       // Étoiles d'étourdissement en orbite
@@ -1380,7 +1405,7 @@
         ctx.arc(0, 0, pk.r, 0, Math.PI * 2);
         ctx.stroke();
         ctx.fillStyle = color;
-S.drawIcon(ctx, pk.type === 'heal' ? 'heal' : pk.def.id, 0, 0, pk.r * 1.25, color);
+S.drawIcon(ctx, pk.type === 'heal' ? 'heal' : ({ memory: 'stellar_aegis', phone: 'aegis_echo' }[pk.type] || pk.def.id), 0, 0, pk.r * 1.25, color);
         ctx.restore();
       }
     }

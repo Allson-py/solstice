@@ -38,6 +38,7 @@
         version: S.SAVE_VERSION,
         fragments: Math.max(0, Math.floor(Number(parsed.fragments) || 0)),
         talents,
+        meta: { ...S.STORY.emptyMeta(), ...(parsed.meta || {}) },
         settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings || {}) },
       };
     } catch {
@@ -104,6 +105,14 @@
     talentsGrid: document.getElementById('talents-grid'),
     fragmentsCount: document.getElementById('fragments-count'),
     relicScreen: document.getElementById('screen-relic'),
+    relicScreenCard: document.querySelector('#screen-relic .modal-wide'),
+    relicTitle: document.getElementById('relic-title'),
+    relicText: document.getElementById('relic-text'),
+    voice: document.getElementById('voice'),
+    btnContinue: document.getElementById('btn-continue'),
+    btnCheckpoint: document.getElementById('btn-checkpoint'),
+    btnPlay: document.getElementById('btn-play'),
+    goVoice: document.getElementById('go-voice'),
     relicGrid: document.getElementById('relic-grid'),
     relicEyebrow: document.getElementById('relic-eyebrow'),
     pauseScreen: document.getElementById('screen-pause'),
@@ -126,6 +135,7 @@
   };
 
   const save = loadSave();
+  if (!save.meta) save.meta = S.STORY.emptyMeta();
   S.World.quality = global.matchMedia('(pointer: coarse)').matches ? 1 : 1.5;
   S.World.buildArenaCache(S.universeForWave(1));
   S.FX.initDecalLayer();
@@ -141,6 +151,8 @@
 
   let bannerTimer = 0;
   let powerToastTimer = 0;
+  const voiceQueue = []; // répliques à venir : { text, delay, memory }
+  let voiceTimer = 0;
   let chronoToastShown = false;
   let lastOverlay = null; // pour fermer proprement la fenêtre Options vers Pause/Titre
   let prevHp = 100;
@@ -150,6 +162,7 @@
 
   const sim = new S.GameSim({
     seed: Date.now(),
+    meta: save.meta,
     fx: S.FX,
     audio: S.Audio,
     world: S.World,
@@ -176,6 +189,28 @@
         openRelicScreen(payload);
       } else if (type === 'mode') {
         syncModeUI(payload);
+      } else if (type === 'voice') {
+        if (payload.delay === 0 || payload.wave) voiceQueue.length = 0; // une nouvelle vague fait taire la précédente
+        voiceQueue.push({ ...payload });
+        const meta = save.meta;
+        if (payload.call) meta.calls++;
+        if (payload.memory && !meta.memories.includes(payload.memory)) meta.memories.push(payload.memory);
+        if (payload.other && payload.wave && !meta.others.includes(payload.wave)) meta.others.push(payload.wave);
+        if (payload.call || payload.memory || payload.other) persistSave(save);
+      } else if (type === 'scene_choice') {
+        save.meta[payload]++;
+      } else if (type === 'checkpoint') {
+        // `now` : début de la vague en cours ; `chapter` : début du chapitre, où l'on revient après une chute
+        const old = save.run || {};
+        const same = old.id === runId;
+        save.run = {
+          id: runId,
+          paid: same ? old.paid : 0,
+          falls: same ? old.falls : 0,
+          now: payload.run,
+          chapter: payload.chapterStart ? payload.run : (same ? old.chapter : null),
+        };
+        persistSave(save);
       } else if (type === 'end') {
         showEndScreen(payload);
       }
@@ -183,6 +218,57 @@
   });
 
   sim.setTalents(save.talents);
+
+  // ==================== PARTIE EN COURS ====================
+  let runId = 0;
+
+  function newGame() {
+    runId = Date.now();
+    voiceQueue.length = 0;
+    sim.startGame();
+  }
+
+  function resumeGame(snapshot) {
+    runId = save.run.id;
+    voiceQueue.length = 0;
+    try {
+      sim.resumeRun(snapshot);
+    } catch {
+      // Sauvegarde illisible (fichier modifié ou version trop ancienne) : on repart de zéro
+      save.run = null;
+      persistSave(save);
+      newGame();
+    }
+  }
+
+  // Recommencer efface la partie en cours : on demande un second appui
+  function guardedNewGame(btn) {
+    if (!save.run || btn.dataset.armed) {
+      disarm(btn);
+      newGame();
+      return;
+    }
+    btn.dataset.armed = btn.textContent;
+    btn.textContent = `EFFACER LA VAGUE ${save.run.now.wave} ?`;
+    global.setTimeout(() => disarm(btn), 3500);
+  }
+
+  function disarm(btn) {
+    if (!btn.dataset.armed) return;
+    btn.textContent = btn.dataset.armed;
+    delete btn.dataset.armed;
+  }
+
+  function renderContinue() {
+    const run = save.run;
+    dom.btnContinue.classList.toggle('hidden', !run);
+    dom.titleScreen.classList.toggle('btn-continue-shown', !!run);
+    if (run) dom.btnContinue.textContent = `REPRENDRE · VAGUE ${run.now.wave}`;
+    disarm(dom.btnPlay);
+    dom.btnPlay.textContent = run ? 'NOUVELLE PARTIE' : 'ENTRER DANS L\'ARÈNE';
+    dom.btnPlay.classList.toggle('btn-primary', !run);
+    dom.btnPlay.classList.toggle('btn-secondary', !!run);
+  }
 
   // Variante de pouvoir pour les tests : ?power=solar_nova, etc.
   const powerParam = new URLSearchParams(global.location.search).get('power');
@@ -213,10 +299,29 @@
     const items = [];
     if (save.bestScore > 0) items.push(`<span>RECORD<strong>${save.bestScore.toLocaleString('fr-FR')}</strong></span>`);
     if (save.bestWave > 0) items.push(`<span>VAGUE MAX<strong>${save.bestWave}</strong></span>`);
+    if (save.meta.endings.length) items.push(`<span>FINS<strong>${save.meta.endings.length} / ${Object.keys(S.STORY.endings).length}</strong></span>`);
     if (save.wins > 0) items.push(`<span>VICTOIRES<strong>${save.wins}</strong></span>`);
     if (save.bestCombo > 0) items.push(`<span>SÉRIE MAX<strong>${save.bestCombo}</strong></span>`);
     if (save.fragments > 0) items.push(`<span>FRAGMENTS<strong>${save.fragments} ✹</strong></span>`);
     dom.titleStats.innerHTML = items.join('');
+  }
+
+  function renderJournal() {
+    const L = S.STORY;
+    const m = save.meta;
+    const section = (title, rows) => `<h3>${title}</h3><ul>${rows.map(([ok, text]) => `<li class="${ok ? '' : 'unknown'}">${text}</li>`).join('')}</ul>`;
+    const heard = L.other.filter(([w]) => m.others.includes(w));
+    document.getElementById('journal-body').innerHTML = [
+      section('Souvenirs', Object.entries(L.memories).map(([w, text]) => (m.memories.includes(Number(w))
+        ? [true, text.replace('Souvenir : ', '')]
+        : [false, `Quelque chose brille, vague ${w}. Il faudrait trois parades parfaites pour le faire apparaître.`]))),
+      section('Fins', Object.entries(L.endings).map(([id, e]) => (m.endings.includes(id)
+        ? [true, `<strong>${e.title}.</strong> ${e.text}`]
+        : [false, id === 'matin' ? '. . .' : 'Une porte que tu n’as pas encore poussée.']))),
+      heard.length || m.endings.length
+        ? section('L’autre voix', L.other.map(([w, , text]) => (m.others.includes(w) ? [true, text] : [false, '. . .'])))
+        : '',
+    ].join('');
   }
 
   function openTalents() {
@@ -282,8 +387,10 @@
 
     if (mode === 'title') {
       renderTitleStats();
+      renderContinue();
+      document.getElementById('title-whisper').textContent = S.STORY.titleLine(save.meta, save.run, new Date());
       S.Audio.setIntensity(0.05);
-      document.getElementById('btn-play').focus({ preventScroll: true });
+      (save.run ? dom.btnContinue : dom.btnPlay).focus({ preventScroll: true });
     } else if (mode === 'paused') {
       S.Audio.setIntensity(0.08);
       document.getElementById('btn-resume').focus({ preventScroll: true });
@@ -424,7 +531,7 @@
       for (const pk of h.pickups || []) {
         const chip = document.createElement('span');
         chip.className = `pickup-chip ${pk.type}`;
-        chip.textContent = pk.type === 'power' ? `✦ ${pk.label} · 1/partie` : `${pk.label} · ${Math.ceil(pk.life)}s`;
+        chip.textContent = pk.life === Infinity ? `✦ ${pk.label}${pk.type === 'power' ? ' · 1/partie' : ''}` : `${pk.label} · ${Math.ceil(pk.life)}s`;
         dom.pickupStrip.appendChild(chip);
       }
     }
@@ -464,17 +571,23 @@
   }
 
   function openRelicScreen(payload) {
-    dom.relicEyebrow.textContent = S.ambianceForWave(payload.wave)
-      ? `GARDIEN VAINCU — CAP SUR ${S.universeForWave(payload.wave + 1).name.toUpperCase()}`
+    const scene = payload.scene;
+    dom.relicEyebrow.textContent = S.isBossWave(payload.wave) && payload.wave < S.WAVE_TEMPLATES.length
+      ? `CHAPITRE ${S.chapterOf(payload.wave) + 1} — CAP SUR ${S.universeForWave(payload.wave + 1).name.toUpperCase()}`
       : `VAGUE ${payload.wave} TERMINÉE`;
+    dom.relicTitle.textContent = scene ? scene.title : (payload.choices.some((c) => !c.kind) ? 'Choisissez une Relique Astrale' : 'Recevez une Bénédiction');
+    dom.relicText.textContent = scene ? scene.text : '';
+    dom.relicText.classList.toggle('hidden', !scene);
+    dom.relicScreenCard.classList.toggle('scene', !!scene);
+    dom.relicGrid.dataset.count = payload.choices.length;
     dom.relicGrid.innerHTML = '';
     payload.choices.forEach((relic, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'relic-card';
       btn.innerHTML = `
-        <div class="relic-icon">${S.iconSvg(relic.id)}</div>
-        <div class="relic-rarity">${relic.rarity}</div>
+        <div class="relic-icon">${S.iconSvg(relic.icon || relic.id)}</div>
+        <div class="relic-rarity">${relic.rarity || relic.effect || ''}</div>
         <div class="relic-name">${relic.name}</div>
         <div class="relic-desc">${relic.desc}</div>
         <div class="relic-key">[${idx + 1}] CHOISIR</div>
@@ -497,12 +610,43 @@
     if (summary.wave > save.bestWave) save.bestWave = summary.wave;
     if (summary.maxCombo > save.bestCombo) save.bestCombo = summary.maxCombo;
     if (summary.victory) save.wins++;
-    const earned = S.fragmentsForRun(summary);
+    // Une partie reprise ne paie que ce qui n'a pas déjà été versé
+    const total = S.fragmentsForRun(summary);
+    const run = save.run && save.run.id === runId ? save.run : null;
+    const earned = Math.max(0, total - (run ? run.paid : 0));
     save.fragments += earned;
+    if (run) {
+      run.paid = Math.max(run.paid, total);
+      run.falls++;
+      if (summary.victory) save.run = null;
+      else if (run.chapter) run.now = run.chapter;
+      else save.run = null;
+    }
+    const meta = save.meta;
+    if (summary.ending) {
+      if (!meta.endings.includes(summary.ending)) meta.endings.push(summary.ending);
+      meta.lastEnding = summary.ending;
+      meta.falls = 0;
+      meta.lastWave = 0;
+    } else {
+      meta.falls++;
+      meta.lastWave = summary.wave;
+    }
     persistSave(save);
+    const canResume = !summary.victory && !!save.run && save.run.id === runId;
+    const ending = summary.ending && S.STORY.endings[summary.ending];
+    voiceQueue.length = 0;
+    dom.voice.classList.add('hidden');
+    dom.goVoice.textContent = ending ? ending.text : S.STORY.pick(S.STORY.death, meta.falls);
+    dom.btnCheckpoint.classList.toggle('hidden', !canResume);
+    if (canResume) dom.btnCheckpoint.textContent = `REPRENDRE · VAGUE ${save.run.now.wave}`;
+    const retry = document.getElementById('btn-retry');
+    disarm(retry);
+    retry.classList.toggle('btn-primary', !canResume);
+    retry.classList.toggle('btn-secondary', canResume);
 
-    dom.goEyebrow.textContent = summary.victory ? 'SOLSTICE RESTAURÉ' : 'ÉCLIPSE TERMINÉE';
-    dom.goTitle.textContent = summary.victory ? 'Victoire !' : 'Chute du Gardien';
+    dom.goEyebrow.textContent = ending ? `FIN ${meta.endings.length} SUR ${Object.keys(S.STORY.endings).length}` : 'ÉCLIPSE TERMINÉE';
+    dom.goTitle.textContent = ending ? ending.title : 'Chute du Gardien';
     dom.goRecord.classList.toggle('hidden', !isRecord);
 
     dom.goStats.innerHTML = [
@@ -522,7 +666,7 @@
 
     dom.goMedals.innerHTML = summary.medals.map((m) => `<span class="medal-pill">${m}</span>`).join('');
     syncModeUI(summary.victory ? 'victory' : 'gameover');
-    document.getElementById('btn-retry').focus({ preventScroll: true });
+    (canResume ? dom.btnCheckpoint : retry).focus({ preventScroll: true });
   }
 
   // ==================== ENTRÉES ====================
@@ -606,11 +750,13 @@
 
     // Entrée sur écran Titre ou R sur Fin lance une partie instantanément
     if (sim.mode === 'title' && code === 'Enter' && document.activeElement === document.body) {
-      sim.startGame();
+      if (save.run) resumeGame(save.run.now);
+      else newGame();
       return;
     }
     if ((sim.mode === 'gameover' || sim.mode === 'victory') && code === 'KeyR') {
-      sim.startGame();
+      if (save.run && save.run.id === runId) resumeGame(save.run.now);
+      else newGame();
       return;
     }
     if (sim.mode === 'playing' && code === 'KeyR') {
@@ -749,16 +895,23 @@
   document.getElementById('btn-play').addEventListener('click', () => {
     S.Audio.unlock();
     S.Audio.play('ui');
-    sim.startGame();
+    guardedNewGame(dom.btnPlay);
   });
+  for (const btn of [dom.btnContinue, dom.btnCheckpoint]) {
+    btn.addEventListener('click', () => {
+      S.Audio.unlock();
+      S.Audio.play('ui');
+      if (save.run) resumeGame(save.run.now);
+    });
+  }
   document.getElementById('btn-resume').addEventListener('click', () => {
     S.Audio.play('ui');
     sim.mode = 'playing';
     syncModeUI('playing');
   });
-  document.getElementById('btn-restart-pause').addEventListener('click', () => {
+  document.getElementById('btn-restart-pause').addEventListener('click', (e) => {
     S.Audio.play('ui');
-    sim.startGame();
+    guardedNewGame(e.currentTarget);
   });
   document.getElementById('btn-quit-pause').addEventListener('click', () => {
     S.Audio.play('ui');
@@ -766,15 +919,28 @@
     S.FX.reset();
     syncModeUI('title');
   });
-  document.getElementById('btn-retry').addEventListener('click', () => {
+  document.getElementById('btn-retry').addEventListener('click', (e) => {
     S.Audio.play('ui');
-    sim.startGame();
+    guardedNewGame(e.currentTarget);
   });
   document.getElementById('btn-go-title').addEventListener('click', () => {
     S.Audio.play('ui');
     sim.reset();
     S.FX.reset();
     syncModeUI('title');
+  });
+  const journal = document.getElementById('screen-journal');
+  document.getElementById('btn-journal').addEventListener('click', () => {
+    S.Audio.unlock();
+    S.Audio.play('ui');
+    renderJournal();
+    journal.classList.remove('hidden');
+    document.getElementById('btn-journal-close').focus({ preventScroll: true });
+  });
+  document.getElementById('btn-journal-close').addEventListener('click', () => {
+    S.Audio.play('ui');
+    journal.classList.add('hidden');
+    document.getElementById('btn-journal').focus({ preventScroll: true });
   });
   document.getElementById('btn-talents-title').addEventListener('click', () => {
     S.Audio.unlock();
@@ -869,6 +1035,28 @@
     if (sim.mode === 'playing') {
       const bossAlive = sim.enemies.some((e) => e.type === 'boss');
       S.Audio.setIntensity(bossAlive ? 0.96 : Math.min(0.8, 0.5 + sim.combo * 0.02));
+    }
+
+    // La voix : une réplique à la fois, une fois le bandeau de vague effacé
+    if (sim.mode === 'playing') {
+      if (voiceTimer > 0) {
+        voiceTimer -= realDt;
+        if (voiceTimer <= 0) dom.voice.classList.add('hidden');
+      }
+      if (voiceQueue.length > 0) {
+        voiceQueue[0].delay -= realDt;
+        if (voiceQueue[0].delay <= 0 && bannerTimer <= 0) {
+          const v = voiceQueue.shift();
+          dom.voice.textContent = v.text;
+          dom.voice.classList.toggle('memory', !!v.memory);
+          dom.voice.classList.toggle('other', !!v.other);
+          dom.voice.classList.remove('hidden');
+          voiceTimer = 2.4 + v.text.length * 0.045;
+        }
+      }
+    } else if (voiceTimer > 0) {
+      voiceTimer = 0;
+      dom.voice.classList.add('hidden');
     }
 
     if (bannerTimer > 0) {

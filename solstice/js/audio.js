@@ -306,6 +306,11 @@
           this._noiseBurst(0.22, 3200, 'highpass', 0.2);
           break;
         }
+        case 'ring': {
+          // Sonnerie de téléphone, étouffée
+          for (const t of [0, 0.09, 0.18, 0.27, 0.36, 0.45]) this._tone(t % 0.18 < 0.05 ? 1320 : 1060, t % 0.18 < 0.05 ? 1320 : 1060, 0.09, 'sine', 0.07, t);
+          break;
+        }
         case 'telegraph': {
           this._tone(420 * jitter, 660 * jitter, 0.16, 'sine', 0.09);
           break;

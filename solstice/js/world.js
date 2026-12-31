@@ -104,7 +104,7 @@
       const F = u.floor;
       const PO = u.pool;
       const OB = u.obelisk;
-      const rng = S.Math.createRng(7741 + u.waves[0] * 131);
+      const rng = S.Math.createRng(7741 + S.UNIVERSES.indexOf(u) * 393);
 
       ctx.save();
       ctx.translate(cx, cy);

@@ -4,64 +4,10 @@
 
   const S = global.SOLSTICE;
 
-  /*
-   * Seize vagues : quatre univers de quatre vagues, chacun fermé par son propre boss.
-   * Une vague se joue en assauts successifs ; le suivant arrive quand le terrain se vide, ou d'office après ASSAULT_DELAY.
-   * `reaper*` désigne un champion : plus résistant, plus fort, il lâche un bonus en tombant.
-   */
-  const WAVE_TEMPLATES = [
-    // I. Observatoire Solaire : une notion nouvelle par vague
-    { sub: 'L’ÉVEIL DE L’ASTROLABE', assauts: [[['sentinel', 2]], [['sentinel', 1], ['crossbow', 1]]] },
-    { sub: 'LES VEILLEURS DU SEUIL', assauts: [[['crossbow', 2]], [['sentinel', 2], ['crossbow', 1]]] },
-    { sub: 'LE VENT SE LÈVE', assauts: [[['reaper', 2]], [['sentinel', 2], ['crossbow', 1]], [['reaper', 2], ['crossbow', 1]]] },
-    { sub: 'GARDIEN DE L’OBSERVATOIRE', boss: 'horloger' },
-    // II. Jardin des Étoiles : prêtres, colosses, premier champion
-    { sub: 'CENDRES D’OR', assauts: [[['priest', 1], ['sentinel', 3]], [['priest', 1], ['crossbow', 2], ['sentinel', 2]]] },
-    { sub: 'RACINES D’OBSIDIENNE', assauts: [[['colossus', 1], ['reaper', 2]], [['colossus', 1], ['crossbow', 2], ['reaper', 2]]] },
-    { sub: 'LA GRANDE NUÉE', assauts: [[['reaper', 3], ['sentinel', 1]], [['reaper', 3], ['priest', 1], ['crossbow', 1]], [['reaper*', 1], ['colossus', 1], ['crossbow', 2]]] },
-    { sub: 'GARDIENNE DU JARDIN', boss: 'floraison', escort: [['crossbow', 2]] },
-    // III. Abysse de Cristal : pièges, pavois, attaques croisées
-    { sub: 'LES TOILES DU CRÉPUSCULE', assauts: [[['hexer', 1], ['sentinel', 3]], [['hexer', 2], ['reaper', 2]], [['priest', 1], ['crossbow', 2]]] },
-    { sub: 'MURAILLES DE LAITON', assauts: [[['warden', 2], ['crossbow', 1]], [['warden', 1], ['crossbow', 3], ['priest', 1]], [['colossus', 1], ['reaper', 2]]] },
-    { sub: 'LE CHŒUR ABYSSAL', assauts: [[['priest', 2], ['hexer', 1]], [['colossus', 2], ['reaper', 2]], [['priest*', 1], ['warden', 1], ['hexer', 1], ['crossbow', 1]]] },
-    { sub: 'GARDIEN DE L’ABYSSE', boss: 'prisme', escort: [['hexer', 1], ['crossbow', 1]] },
-    // IV. Forge de l'Éclipse : tout ce qui précède, combiné et sans répit
-    { sub: 'LE FEU SOUS L’AIRAIN', assauts: [[['warden', 2], ['reaper', 3]], [['colossus', 2], ['crossbow', 3]], [['hexer', 2], ['sentinel', 3], ['priest', 1]]] },
-    { sub: 'LA MEUTE ÉCARLATE', assauts: [[['reaper', 5], ['crossbow', 1]], [['reaper*', 1], ['hexer', 2], ['priest', 2]], [['reaper*', 1], ['colossus', 2], ['reaper', 3]]] },
-    { sub: 'LE DERNIER REMPART', assauts: [[['warden', 2], ['hexer', 2], ['crossbow', 3]], [['colossus*', 1], ['priest', 2], ['reaper', 4]], [['warden*', 1], ['priest*', 1], ['warden', 1], ['hexer', 2], ['reaper', 3]]] },
-    { sub: 'LE SOLSTICE SANS FIN', boss: 'eclipse', escort: [['hexer', 2]] },
-  ].map((w, i) => ({ label: `VAGUE ${i + 1}`, ...w }));
-
-  const ASSAULT_DELAY = 13;
-
-  // Montée en puissance à chaque vague franchie : PV, dégâts et cadence de tous les ennemis.
-  // Les PV accélèrent (hpCurve), car les reliques du joueur se multiplient entre elles.
-  const RAMP = { hp: 0.16, hpCurve: 0.055, damage: 0.11, tempo: 0.06 };
-  // Un boss étourdi résiste ensuite à tout nouvel étourdissement pendant ce délai (secondes, par univers)
-  const BOSS_POISE = { horloger: 1.5, floraison: 4, prisme: 5, eclipse: 6 };
-  const CHAMPION = { hp: 2.4, damage: 1.25 };
-
-  // Chaque boss a sa signature et sa force de frappe (`might`) ; `cycle` est joué en phase 1 et 2, `fury` en phase 3
-  const BOSSES = {
-    horloger: {
-      name: 'L’HORLOGER DU SOLSTICE', hp: 2600, might: 0.6, color: '#ffbe4f', shot: '#ff6e3b', summon: 'sentinel',
-      cycle: ['fan', 'quake', 'sweep'], fury: ['fan', 'quake', 'sweep', 'fan'],
-    },
-    floraison: {
-      name: 'LA ROSACE ASTRALE', hp: 9000, might: 1, color: '#5eead4', shot: '#f472b6', summon: 'priest',
-      cycle: ['petals', 'fan', 'quake'], fury: ['petals', 'quake', 'petals', 'fan', 'sweep'],
-    },
-    prisme: {
-      name: 'LE PRISME ABYSSAL', hp: 17000, might: 0.95, color: '#93b4ff', shot: '#a78bfa', summon: 'warden',
-      cycle: ['wall', 'sweep', 'crown'], fury: ['wall', 'crown', 'sweep', 'quake'],
-    },
-    eclipse: {
-      name: 'L’ÉCLIPSE ABSOLUE', hp: 36000, might: 1.5, color: '#e879f9', shot: '#c084fc', summon: 'hexer',
-      cycle: ['crown', 'quake', 'sweep', 'petals', 'fan'], fury: ['wall', 'petals', 'sweep', 'crown', 'quake'],
-    },
-  };
+  // Vagues, boss et montée en puissance : js/levels.js. Histoire et choix : js/story.js.
+  const { WAVE_TEMPLATES, RAMP, CHAMPION, BOSSES, STORY } = S;
   // Chrono-Ligne élimine les ennemis normaux, mais n'entame un boss que de cette part de ses PV max
-  const CHRONO_BOSS_RATIO = 0.25;
+  const CHRONO_BOSS_RATIO = 0.15;
 
   class GameSim {
     constructor(opts = {}) {
@@ -71,6 +17,7 @@
       this.audio = opts.audio || null;
       this.world = opts.world || S.World;
       this.talents = {};
+      this.meta = opts.meta || STORY.emptyMeta();   // mémoire conservée d'une partie à l'autre
       this.reset();
     }
 
@@ -93,8 +40,13 @@
       return this.talents[id] || 0;
     }
 
+    // Nombre d'exemplaires d'une bénédiction
+    blessing(id) {
+      return (this.blessings && this.blessings[id]) || 0;
+    }
+
     _talentMaxHp() {
-      return S.PLAYER.MAX_HP + this.talentLevel('vitality') * 15;
+      return S.PLAYER.MAX_HP + (this.talentLevel('vitality') + this.blessing('souffle')) * 15;
     }
 
     _hasBonus(id) {
@@ -104,7 +56,7 @@
     _talentDmgMul() {
       const uniMul = this._universeBonus() === 'brass_fire' ? 1.2 : 1;
       const bonusMul = this._hasBonus('overdrive') ? 1.6 : 1;
-      return (1 + this.talentLevel('vigor') * 0.10) * uniMul * bonusMul;
+      return (1 + this.talentLevel('vigor') * 0.10) * (1 + this.blessing('force') * 0.16) * uniMul * bonusMul;
     }
 
     _burstCost() {
@@ -115,11 +67,11 @@
     }
 
     _talentCdMul() {
-      return Math.max(0.4, 1 - this.talentLevel('astral_flux') * 0.08);
+      return Math.max(0.4, (1 - this.talentLevel('astral_flux') * 0.08) * Math.pow(0.95, this.blessing('hate')));
     }
 
     _talentEnergyMul() {
-      return 1 + this.talentLevel('solar_resonance') * 0.15;
+      return 1 + this.talentLevel('solar_resonance') * 0.15 + this.blessing('ferveur') * 0.12;
     }
 
     _talentShield() {
@@ -153,6 +105,16 @@
       this.activeBonuses = [];
       this.astrolabeAngle = 0;
       this.astrolabeSpeed = 0.08;
+
+      this.blessings = {};
+      this.doubt = 0;            // 0 = lucide ; monte quand on écoute la voix
+      this.memories = [...this.meta.memories]; // vagues dont le souvenir caché a été trouvé
+      this.scenesDone = 0;
+      this.waveMark = { perfect: 0, damage: 0 };
+      this.woundedSaid = false;
+      this.dark = false;
+      this.ringTimer = 0;
+      this.phoneRang = false;
 
       const startHp = this._talentMaxHp();
       this.player = {
@@ -286,6 +248,45 @@
       this._emit('hud_sync', this.getHudSnapshot());
     }
 
+    // Instantané de la partie au début d'une vague, pour la reprendre plus tard
+    exportRun() {
+      const p = this.player;
+      return {
+        wave: this.wave, hp: Math.ceil(p.hp), energy: Math.round(p.energy), score: Math.round(this.score), maxCombo: this.maxCombo,
+        relics: [...this.relicIds], blessings: { ...this.blessings }, stats: { ...this.stats },
+        doubt: this.doubt, memories: [...this.memories], scenesDone: this.scenesDone,
+        power: this.runPower.id, powerClaimed: this.runPowerClaimed,
+      };
+    }
+
+    resumeRun(run) {
+      this.reset();
+      if (this.fx) this.fx.reset();
+      this.mode = 'playing';
+      this.relics = S.RELICS.filter((r) => run.relics.includes(r.id));
+      this.relicIds = new Set(this.relics.map((r) => r.id));
+      this.blessings = { ...run.blessings };
+      this.stats = { ...this.stats, ...run.stats };
+      this.score = run.score;
+      this.maxCombo = run.maxCombo;
+      this.doubt = run.doubt;
+      this.memories = [...new Set([...this.meta.memories, ...run.memories])];
+      this.scenesDone = run.scenesDone;
+      this.runPower = this.forcedPower || S.powerForId(run.power) || S.POWERS[0];
+      this.runPowerClaimed = run.powerClaimed;
+      this.powerOfferTimer = 1.0;
+      const p = this.player;
+      p.maxHp = this._talentMaxHp();
+      p.hp = S.Math.clamp(run.hp, 1, p.maxHp);
+      p.energy = run.energy;
+      if (this.hasRelic('swift_zephyr')) {
+        p.maxDashCharges = S.PLAYER.DASH_CHARGES + 1;
+        p.dashCharges = p.maxDashCharges;
+      }
+      this._emit('mode', 'playing');
+      this.startWave(run.wave);
+    }
+
     startWave(waveNum) {
       this.wave = waveNum;
       const tpl = WAVE_TEMPLATES[Math.min(waveNum - 1, WAVE_TEMPLATES.length - 1)];
@@ -305,12 +306,17 @@
       this.player.shield = shield;
 
       // Le premier assaut entre tout de suite ; les suivants attendent dans `assaults`
-      this.assaults = tpl.boss ? [[['boss', 1], ...(tpl.escort || [])]] : tpl.assauts.map((a) => a);
+      this.assaults = [...tpl.assauts];
       this.assaultCount = this.assaults.length;
-      this._launchAssault(tpl.boss);
+      this._launchAssault();
 
-      const uniIndex = S.UNIVERSES.indexOf(this.universe);
-      this.eclipseTarget = tpl.boss ? [0.72, 0.84, 0.93, 1][uniIndex] : [0.08, 0.38, 0.6, 0.76][uniIndex];
+      // L'éclipse gagne du terrain de la première à la dernière vague ; elle s'accentue face aux boss
+      const progress = (waveNum - 1) / (WAVE_TEMPLATES.length - 1);
+      this.eclipseTarget = tpl.boss ? 0.7 + progress * 0.3 : 0.08 + progress * 0.74;
+      this.waveMark = { perfect: this.stats.perfectParries, damage: this.stats.damageTaken };
+      this.woundedSaid = false;
+      const dew = this.blessing('rosee') * 5;
+      if (dew) this.player.hp = Math.min(this.player.maxHp, this.player.hp + dew);
       this.waveDelay = 0;
       this.starfallTimer = 6;
 
@@ -328,22 +334,28 @@
       });
       this._emit('universe', { universe: this.universe, ambiance: this.ambiance });
       this._emit('hud_sync', this.getHudSnapshot());
+      const line = STORY.lineFor(waveNum, this.meta);
+      if (line) this._emit('voice', { ...line, wave: waveNum, delay: 2.5 });
+      this.dark = STORY.darkWaves.includes(waveNum);
+      this.ringTimer = waveNum === STORY.phoneWave ? 7 : 0;
+      this.pickups = this.pickups.filter((pk) => pk.type !== 'phone');
+      if (waveNum > 1) this._emit('checkpoint', { run: this.exportRun(), chapterStart: (waveNum - 1) % 5 === 0 });
     }
 
     // Fait entrer l'assaut suivant, chaque arrivée étant télégraphée
-    _launchAssault(bossVariant = null) {
+    _launchAssault() {
       const groups = this.assaults.shift();
-      this.assaultTimer = ASSAULT_DELAY;
+      this.assaultTimer = RAMP.assaultDelay;
       let delay = 0.5;
-      for (const [name, count] of groups) {
-        const champion = name.endsWith('*');
-        const type = champion ? name.slice(0, -1) : name;
+      const phantoms = S.isBossWave(this.wave) ? 0 : STORY.phantomCount(this.wave, this.doubt);
+      const list = phantoms ? [...groups, { type: groups[0].type, count: phantoms, phantom: true }] : groups;
+      for (const { type, count, champion, phantom } of list) {
         const isBoss = type === 'boss';
         for (let i = 0; i < count; i++) {
           const pos = this._pickSpawnPos(isBoss);
           this.spawnQueue.push({
-            type, x: pos.x, y: pos.y, champion,
-            variant: isBoss ? bossVariant : null,
+            type, x: pos.x, y: pos.y, champion: !!champion, phantom: !!phantom,
+            variant: isBoss ? WAVE_TEMPLATES[this.wave - 1].boss.type : null,
             timer: isBoss ? 0.65 : delay,
             telegraphed: false,
           });
@@ -370,18 +382,20 @@
       return { x: 0, y: -260 };
     }
 
-    _spawnEnemy(type, x, y, variant = null, champion = false) {
+    _spawnEnemy(type, x, y, variant = null, champion = false, phantom = false) {
       const def = S.ENEMIES[type];
-      const boss = type === 'boss' ? BOSSES[variant] : null;
-      const step = this.wave - 1;
-      const waveScale = 1 + step * RAMP.hp + step * step * RAMP.hpCurve;
-      const hp = boss ? boss.hp : Math.round(def.hp * waveScale * (champion ? CHAMPION.hp : 1));
-      const color = boss ? boss.color : def.color;
+      const boss = type === 'boss' ? WAVE_TEMPLATES[this.wave - 1].boss : null;
+      const hp = boss ? boss.hp : (phantom ? 1 : Math.round(def.hp * RAMP.hp(this.wave) * (champion ? CHAMPION.hp : 1)));
+      const color = boss ? BOSSES[variant].color : def.color;
       const e = {
         id: this.nextId++,
         type,
         variant,
         champion,
+        phantom,             // ennemi imaginaire : s'efface au moindre contact, ne blesse jamais
+        phantomLife: 9,
+        tier: boss ? boss.tier : 0,
+        might: boss ? boss.might : 1,
         volley: null,
         poise: 0,
         name: boss ? boss.name : def.name,
@@ -705,8 +719,30 @@
       }
     }
 
+    _checkMemory() {
+      if (!STORY.memories[this.wave] || this.memories.includes(this.wave)) return;
+      if (this.pickups.some((pk) => pk.type === 'memory')) return;
+      if (this.stats.perfectParries - this.waveMark.perfect < STORY.MEMORY_PARRIES) return;
+      this._spawnPickup('memory', { id: 'memory', name: 'Souvenir', color: '#fff3c4' }, Infinity);
+    }
+
     _collectPickup(pk) {
       const p = this.player;
+      if (pk.type === 'phone') {
+        this._fxRing(pk.x, pk.y, 10, 130, '#ff8a9a', 3, 0.7);
+        this._emit('voice', { text: STORY.pick(STORY.calls, this.meta.calls), delay: 0, other: true, call: true });
+        this._emit('hud_sync', this.getHudSnapshot());
+        return;
+      }
+      if (pk.type === 'memory') {
+        this.memories.push(this.wave);
+        this._sfx('relic');
+        this._fxRing(pk.x, pk.y, 10, 160, '#fff3c4', 4, 0.8);
+        this._emit('voice', { text: STORY.memories[this.wave], delay: 0, memory: this.wave });
+        this._emit('voice', { text: STORY.memory, delay: 4.6 });
+        this._emit('hud_sync', this.getHudSnapshot());
+        return;
+      }
       if (pk.type === 'power') {
         this.runPowerClaimed = true;
         this.powerCooldown = 0;
@@ -748,8 +784,22 @@
       if (this.mode !== 'relic') return false;
       const relic = this.relicChoices.find((r) => r.id === relicId);
       if (!relic) return false;
-      this.relics.push(relic);
-      this.relicIds.add(relic.id);
+      if (relic.kind === 'scene') {
+        this._chooseScene(relic.id);
+        return true;
+      }
+      if (relic.kind === 'ending') {
+        this.mode = 'victory';
+        this._sfx('victory');
+        this._emit('end', { ...this.getEndSummary(true), ending: STORY.endingFor(relic.id, this.doubt) });
+        return true;
+      }
+      if (relic.kind === 'blessing') {
+        this._addBlessing(relic.id);
+      } else {
+        this.relics.push(relic);
+        this.relicIds.add(relic.id);
+      }
 
       // Effets immédiats des reliques
       if (relic.id === 'stellar_aegis') {
@@ -774,6 +824,60 @@
       return true;
     }
 
+    // Dilemme après un boss ; la dernière porte ferme l'histoire
+    _openScene() {
+      const last = this.wave >= WAVE_TEMPLATES.length;
+      const scene = last ? STORY.finale : STORY.scenes[S.chapterOf(this.wave)];
+      if (last) {
+        const o = STORY.finale.options;
+        this.relicChoices = [{ id: 'rester', ...o.rester }, { id: 'ouvrir', ...o.ouvrir }];
+        if (this.memories.length >= Object.keys(STORY.memories).length) this.relicChoices.push({ id: 'nommer', ...o.nommer });
+        // La vraie sortie ne s'ouvre qu'à qui a déjà vu les quatre autres fins
+        if (['nuit', 'crepuscule', 'aube', 'nom'].every((k) => this.meta.endings.includes(k))) {
+          this.relicChoices = [{ id: 'reveiller', ...o.reveiller }, this.relicChoices[0], this.relicChoices[1]];
+        }
+      } else {
+        this.relicChoices = [
+          { id: 'heed', name: scene.heed, desc: scene.heedText, icon: 'eclipse_mastery', effect: '2 bénédictions · le doute grandit' },
+          { id: 'defy', name: scene.defy, desc: scene.defyText, icon: 'heal', effect: 'Tous les PV · l’esprit s’éclaircit' },
+        ];
+      }
+      this.relicChoices.forEach((c) => { c.kind = last ? 'ending' : 'scene'; });
+      this.mode = 'relic';
+      this._emit('relic_choices', { wave: this.wave, scene, choices: this.relicChoices });
+      this._emit('mode', 'relic');
+    }
+
+    _openBlessings() {
+      return S.BLESSINGS.filter((b) => !b.max || this.blessing(b.id) < b.max);
+    }
+
+    _addBlessing(id) {
+      this.blessings[id] = this.blessing(id) + 1;
+      if (id === 'souffle') {
+        this.player.maxHp = this._talentMaxHp();
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 30);
+      }
+    }
+
+    _chooseScene(id) {
+      this._emit('scene_choice', id);
+      const p = this.player;
+      if (id === 'heed') {
+        this.doubt = Math.min(STORY.MAX_DOUBT, this.doubt + 1);
+        for (let i = 0; i < 2; i++) {
+          const open = this._openBlessings();
+          this._addBlessing(open[Math.floor(this.rng() * open.length)].id);
+        }
+      } else {
+        this.doubt = Math.max(0, this.doubt - 1);
+        p.hp = p.maxHp;
+      }
+      this.scenesDone++;
+      this._sfx('relic');
+      this._openRelicDraft();
+    }
+
     _openRelicDraft() {
       const pool = S.RELICS.filter((r) => !this.relicIds.has(r.id));
       // Mélange Fisher-Yates déterministe
@@ -783,11 +887,16 @@
         pool[i] = pool[j];
         pool[j] = tmp;
       }
-      this.relicChoices = pool.slice(0, 3);
-      if (this.relicChoices.length === 0) {
-        this.startWave(this.wave + 1);
-        return;
+      // Deux reliques et une bénédiction, puis trois bénédictions quand il n'y a plus de relique à trouver
+      const gifts = this._openBlessings();
+      for (let i = gifts.length - 1; i > 0; i--) {
+        const j = Math.floor(this.rng() * (i + 1));
+        [gifts[i], gifts[j]] = [gifts[j], gifts[i]];
       }
+      const found = pool.slice(0, 2);
+      this.relicChoices = [...found, ...gifts.slice(0, 3 - found.length).map((b) => ({
+        ...b, kind: 'blessing', rarity: this.blessing(b.id) ? `Bénédiction · niv. ${this.blessing(b.id) + 1}` : 'Bénédiction',
+      }))];
       this.mode = 'relic';
       this._emit('relic_choices', { wave: this.wave, choices: this.relicChoices });
       this._emit('mode', 'relic');
@@ -826,8 +935,23 @@
             this._fxRing(sq.x, sq.y, 48, 8, this.universe.accent, 2.5, 0.45);
           }
           if (sq.timer <= 0) {
-            this._spawnEnemy(sq.type, sq.x, sq.y, sq.variant, sq.champion);
+            this._spawnEnemy(sq.type, sq.x, sq.y, sq.variant, sq.champion, sq.phantom);
             this.spawnQueue.splice(i, 1);
+          }
+        }
+
+        if (this.ringTimer > 0) {
+          this.ringTimer -= dt;
+          if (this.ringTimer <= 0) {
+            const answered = this.pickups.some((pk) => pk.type === 'phone');
+            if (!answered && !this.phoneRang) {
+              this.phoneRang = true;
+              this._spawnPickup('phone', { id: 'phone', name: 'Décrocher', color: '#ff8a9a' }, 16);
+            }
+            if (this.pickups.some((pk) => pk.type === 'phone')) {
+              this._sfx('ring');
+              this.ringTimer = 2.2;
+            }
           }
         }
 
@@ -890,13 +1014,9 @@
         if (this.waveDelay >= 1.15) {
           this.stats.wavesCleared = Math.max(this.stats.wavesCleared, this.wave);
           this.score += 300 * this.wave;
-          if (this.wave >= WAVE_TEMPLATES.length) {
-            this.mode = 'victory';
-            this._sfx('victory');
-            this._emit('end', this.getEndSummary(true));
-          } else {
-            this._openRelicDraft();
-          }
+          this.pickups = this.pickups.filter((pk) => pk.type !== 'memory');
+          if (S.isBossWave(this.wave)) this._openScene();
+          else this._openRelicDraft();
         }
       }
 
@@ -1407,6 +1527,7 @@
       this.stats.parries++;
       if (isPerfect) {
         this.stats.perfectParries++;
+        this._checkMemory();
         p.dashCharges = Math.min(p.maxDashCharges, p.dashCharges + 1);
         this._gainEnergy(22 * eGainMul);
         this._addCombo(2);
@@ -1552,7 +1673,7 @@
         const e = this.enemies[i];
         e.animTime += dt;
         // Cadence : le temps entre deux attaques se resserre au fil des vagues
-        if (e.stagger <= 0) e.attackCooldown -= dt * (this.wave - 1) * RAMP.tempo;
+        if (e.stagger <= 0) e.attackCooldown -= dt * RAMP.tempo(this.wave);
         e.hitFlash = Math.max(0, e.hitFlash - dt);
 
         if (e.burnTimer > 0) {
@@ -1562,13 +1683,23 @@
           }
         }
 
-        if (e.type === 'boss') {
-          if (e.poise > 0) {
-            e.poise -= dt;
-            e.stagger = 0;
-          } else if (e.stagger > 0 && e.stagger <= dt) {
-            e.poise = BOSS_POISE[e.variant];
-          }
+        if (e.phantom) {
+          // Il marche vers le Gardien et s'efface avant de le toucher
+          const pd = S.Math.dist(e.x, e.y, p.x, p.y) || 1;
+          e.phantomLife -= dt;
+          e.angle = Math.atan2(p.y - e.y, p.x - e.x);
+          e.x += ((p.x - e.x) / pd) * e.speed * 0.7 * dt;
+          e.y += ((p.y - e.y) / pd) * e.speed * 0.7 * dt;
+          if (pd < p.r + e.r + 6 || e.phantomLife <= 0) this._dispelPhantom(e, e.phantomLife > 0);
+          continue;
+        }
+
+        // Résistance passagère après un étourdissement, pour ne pas pouvoir enchaîner sans fin
+        if (e.poise > 0) {
+          e.poise -= dt;
+          e.stagger = 0;
+        } else if (e.stagger > 0 && e.stagger <= dt) {
+          e.poise = e.type === 'boss' ? BOSSES[e.variant].poise + e.tier - 1 : RAMP.poise(this.wave);
         }
 
         if (e.stagger > 0) {
@@ -1882,7 +2013,7 @@
         this._flash('#ff6e3b', 0.32);
         this._fxRing(e.x, e.y, 30, 360, def.color, 7, 0.65);
         this._fxText(e.x, e.y - 68, `PHASE ${newPhase}`, def.color, 24, 1.3);
-        if (this.enemies.length < 4 && (newPhase === 2 || this.wave >= 12)) {
+        if (this.enemies.length < 4 && (newPhase === 2 || e.tier >= 2)) {
           this._spawnEnemy(def.summon, -240, -140);
           this._spawnEnemy(def.summon, 240, -140);
         }
@@ -1919,14 +2050,16 @@
 
       e.attackCooldown -= dt;
       if (e.attackCooldown <= 0) {
-        const list = e.phase === 3 ? def.fury : def.cycle;
+        const furious = e.phase === 3 || (e.tier === 3 && e.phase === 2);
+        const base = furious ? def.fury : def.cycle;
+        const list = e.tier >= 2 ? [...base, def.extra] : base;
         e.bossPattern = (e.bossPattern + 1) % list.length;
         this._bossAttack(e, def, list[e.bossPattern]);
       }
     }
 
     _bossShot(e, angle, speed, damage, color, isKey = false) {
-      const b = this._spawnEnemyBullet(e, e.x, e.y, angle, speed, Math.round(damage * BOSSES[e.variant].might), isKey ? '#fff0a6' : color, isKey ? 12 : 8);
+      const b = this._spawnEnemyBullet(e, e.x, e.y, angle, speed, Math.round(damage * e.might), isKey ? '#fff0a6' : color, isKey ? 12 : 8);
       if (isKey) b.keyOrb = true;
     }
 
@@ -1947,13 +2080,13 @@
       } else if (kind === 'quake') {
         // Onde de choc et météores télégraphés
         this.shockwaves.push({
-          x: e.x, y: e.y, r: 46, maxR: 490, speed: rage ? 285 : 240, damage: Math.round(20 * def.might), color: def.color, hitPlayer: false,
+          x: e.x, y: e.y, r: 46, maxR: 490, speed: rage ? 285 : 240, damage: Math.round(20 * e.might), color: def.color, hitPlayer: false,
         });
-        const meteors = e.phase + (this.wave >= 12 ? 1 : 0);
+        const meteors = e.phase + e.tier - 1;
         for (let m = 0; m < meteors; m++) {
           const spread = m === 0 ? 30 : 270;
           this.hazards.push({
-            type: 'meteor', r: 62, life: 1.05, maxLife: 1.05, damage: Math.round(22 * def.might),
+            type: 'meteor', r: 62, life: 1.05, maxLife: 1.05, damage: Math.round(22 * e.might),
             x: this.player.x + (this.rng() - 0.5) * spread,
             y: this.player.y + (this.rng() - 0.5) * spread,
           });
@@ -1986,7 +2119,7 @@
       const v = e.volley;
       v.left--;
       if (v.kind === 'petals') {
-        const arms = this.wave >= 16 ? 5 : 4;
+        const arms = 3 + e.tier;
         for (let k = 0; k < arms; k++) {
           this._bossShot(e, v.angle + (k / arms) * Math.PI * 2, 205, 11, k % 2 ? def.color : def.shot, k === 0 && v.left % 4 === 0);
         }
@@ -2021,7 +2154,7 @@
         if (p.eclipseTimer > 0) {
           this._triggerEclipse(p.x, p.y);
         } else {
-          this._damagePlayer(Math.round(16 * BOSSES[boss.variant].might), cx, cy);
+          this._damagePlayer(Math.round(16 * boss.might), cx, cy);
         }
       }
     }
@@ -2035,8 +2168,8 @@
         keyOrb: false,
         x: x + Math.cos(angle) * (owner.r * 0.8),
         y: y + Math.sin(angle) * (owner.r * 0.8),
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
+        vx: Math.cos(angle) * speed * RAMP.bulletSpeed(this.wave),
+        vy: Math.sin(angle) * speed * RAMP.bulletSpeed(this.wave),
         r,
         damage,
         color,
@@ -2208,7 +2341,24 @@
       }
     }
 
+    // Un ennemi imaginaire se défait au contact, sans score ni série
+    _dispelPhantom(e, speak = true) {
+      const idx = this.enemies.indexOf(e);
+      if (idx === -1) return;
+      this.enemies.splice(idx, 1);
+      this._fxRing(e.x, e.y, 6, e.r * 3, '#cbd5ff', 2, 0.7);
+      this._fxBurst(e.x, e.y, 14, { color: '#cbd5ff', speedMin: 15, speedMax: 90, lifeMax: 0.8 });
+      if (speak && this.time - (this.phantomSaid || -99) > 20) {
+        this.phantomSaid = this.time;
+        this._emit('voice', { text: STORY.pick(STORY.phantom, this.time), delay: 0.2 });
+      }
+    }
+
     _damageEnemy(e, dmg, isCrit, dirX, dirY, kb = 120, silent = false, ignoreShield = false) {
+      if (e.phantom) {
+        this._dispelPhantom(e);
+        return;
+      }
       let blocked = false;
       if (!silent && !ignoreShield && e.type === 'warden' && e.stagger <= 0 && (dirX !== 0 || dirY !== 0)) {
         const fromAttacker = Math.atan2(dirY, dirX) + Math.PI;
@@ -2217,6 +2367,7 @@
           blocked = true;
         }
       }
+      kb *= RAMP.knockback(this.wave);
       e.hp -= dmg;
       if (!silent) {
         if (blocked) this._fxText(e.x, e.y - e.r - 22, 'BLOQUÉ', '#f3d085', 11, 0.45);
@@ -2279,7 +2430,7 @@
       const p = this.player;
       if (p.hurtTimer > 0 || p.dashInvuln > 0 || this._hasBonus('invuln')) return;
       // Tous les coups (contact, tirs, zones) deviennent plus durs au fil des vagues
-      dmg = Math.round(dmg * (1 + (this.wave - 1) * RAMP.damage));
+      dmg = Math.round(dmg * RAMP.damage(this.wave) * Math.pow(0.94, this.blessing('ecaille')));
 
       // Bouclier stellaire absorbe un coup entier !
       if (p.shield > 0) {
@@ -2308,6 +2459,10 @@
       this._flash('#ef4444', 0.32);
       this._fxBurst(p.x, p.y, 14, { color: '#ff6e3b', speedMin: 70, speedMax: 240, lifeMax: 0.4 });
       this._fxText(p.x, p.y - 26, `-${dmg}`, '#ff6b6b', 18, 0.72);
+      if (p.hp > 0 && p.hp < p.maxHp * 0.25 && !this.woundedSaid) {
+        this.woundedSaid = true;
+        this._emit('voice', { text: STORY.pick(STORY.wounded, this.wave), delay: 0.3 });
+      }
 
       if (p.hp <= 0) {
         this.mode = 'gameover';
@@ -2395,12 +2550,13 @@
         universe: this.universe,
         ambiance: this.ambiance,
         enemiesRemaining: this.enemies.length + this.spawnQueue.length
-          + this.assaults.reduce((n, a) => n + a.reduce((m, g) => m + g[1], 0), 0),
+          + this.assaults.reduce((n, a) => n + a.reduce((m, g) => m + g.count, 0), 0),
         score: this.score,
         combo: this.combo,
         comboMult: this._comboMult(),
         comboRatio: S.Math.clamp(this.comboTimer / 3.2, 0, 1),
         relics: this.relics,
+        doubt: this.doubt,
         power: this.runPower ? {
           id: this.runPower.id,
           name: this.runPower.name,
@@ -2444,6 +2600,8 @@
         wavesCleared: this.stats.wavesCleared,
         bossesDefeated: this.stats.bossesDefeated,
         timePlayed: Math.round(this.stats.timePlayed),
+        doubt: this.doubt,
+        memories: this.memories.length,
       };
       summary.medals = S.MEDALS.filter((m) => m.test(summary)).map((m) => m.label);
       return summary;
@@ -2451,8 +2609,4 @@
   }
 
   S.GameSim = GameSim;
-  S.WAVE_TEMPLATES = WAVE_TEMPLATES;
-  S.BOSSES = BOSSES;
-  // Une aiguille, puis deux ; l'Éclipse Absolue en déploie trois en phase finale
-  S.bossBeamCount = (e) => (e.phase === 3 && e.variant === 'eclipse' ? 3 : (e.phase >= 2 ? 2 : 1));
 })(typeof window !== 'undefined' ? window : globalThis);
