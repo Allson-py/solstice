@@ -2,7 +2,7 @@
 
 Jeu d’action et d’arène en 2D, jouable dans le navigateur. Tu incarnes un Gardien qui affronte 12 vagues d’ennemis dans un observatoire céleste, avec trois combats de boss, quatre univers visuels, un pouvoir unique par partie et des pickups temporaires.
 
-Le jeu est écrit en HTML, CSS et JavaScript, avec un rendu Canvas 2D et un son généré par l’API Web Audio. Il n’utilise aucune bibliothèque externe ni étape de compilation.
+Le jeu est écrit en HTML, CSS et JavaScript, avec un rendu Canvas 2D et un son généré par l’API Web Audio. Il n’utilise aucune bibliothèque externe ni étape de compilation. Personnages, décors et icônes sont dessinés par le code ; seule la police de titre (Cinzel, licence SIL OFL) est un fichier fourni.
 
 ## Sommaire
 
@@ -28,12 +28,15 @@ Les fichiers doivent être rangés ainsi, car `index.html` charge les scripts de
 solstice/
 ├── index.html
 ├── styles.css
+├── fonts/          (police Cinzel et sa licence)
 └── js/
     ├── config.js
+    ├── icons.js
     ├── audio.js
     ├── fx.js
     ├── world.js
     ├── sim.js
+    ├── actors.js
     ├── render.js
     └── app.js
 ```
@@ -130,7 +133,7 @@ Les trois autres pouvoirs ci-dessous sont des variantes jouables pour tester d�
 
 | Pouvoir | Durée | Recharge | Effet |
 | --- | --- | --- | --- |
-| ⌛ Chrono-Ligne | 6 s | 22 s | Fige le temps et les ennemis pendant 6 s. Clique autant de fois que tu veux sur la plateforme pour tracer ton itinéraire ; à la fin des 6 s, tu te déplaces d’un coup sur chaque point et **élimines en one shot** tout ce qui se trouve sur la trajectoire, boucliers inclus. |
+| ⌛ Chrono-Ligne | 6 s | 22 s | Fige le temps et les ennemis pendant 6 s. Clique autant de fois que tu veux sur la plateforme pour tracer ton itinéraire ; à la fin des 6 s, tu te déplaces d’un coup sur chaque point et **élimines en one shot** les ennemis sur la trajectoire, boucliers inclus. Un boss perd 25 % de ses PV max, une seule fois par activation. |
 | ⚡ Rafale Cheatée | 5 s | 20 s | Tirs guidés surpuissants à cadence accélérée pendant que tu te déplaces. |
 | ☀ Nova Solaire | 5 s | 22 s | Aura incandescente qui pulvérise les ennemis autour de toi à intervalles réguliers. |
 | ❖ Tempête de Miroirs | 5 s | 20 s | Quatre lames orbitales qui tranchent les ennemis et convertissent les tirs proches en projectiles alliés guidés. |
@@ -159,7 +162,7 @@ Un compte à rebours s’affiche sous chaque objet et sur les bonus actifs dans 
 
 ## Ennemis
 
-Les PV indiqués sont les valeurs de base. Ils augmentent au fil des vagues.
+Les PV indiqués sont les valeurs de base. Ils augmentent de 12 % par vague, et les dégâts subis de 6 % par vague. Les trois boss ont respectivement 2 320, 3 770 et 5 510 PV.
 
 | Ennemi | PV | Comportement |
 | --- | --- | --- |
@@ -242,7 +245,9 @@ La progression (records, fragments, talents, réglages) est enregistrée dans le
 | `js/fx.js` | Effets visuels : secousses, ralentis, particules, traces au sol |
 | `js/world.js` | Génération du décor par univers, avec mise en cache |
 | `js/sim.js` | Logique du jeu : joueur, ennemis, combats, vagues, pouvoirs, pickups et bonus |
-| `js/render.js` | Dessin de la scène sur le Canvas |
+| `js/render.js` | Dessin de la scène, des effets et de l’écran titre sur le Canvas |
+| `js/actors.js` | Dessin du Gardien, des ennemis et des boss |
+| `js/icons.js` | Icônes des compétences, reliques, talents, pouvoirs et bonus |
 | `js/app.js` | Boucle principale, entrées (dont clics Chrono-Ligne), interface et sauvegarde |
 
 ## Pour les développeurs

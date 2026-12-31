@@ -22,6 +22,11 @@
     { label: 'VAGUE 12', sub: 'FINALE — ÉCLIPSE ABSOLUE', groups: [['boss', 1], ['hexer', 2]], boss: true, bossVariant: 'eclipse' },
   ];
 
+  // Chaque boss est nettement plus coriace que le précédent
+  const BOSS_HP_SCALE = { 4: 1.6, 8: 2.6, 12: 3.8 };
+  // Chrono-Ligne élimine les ennemis normaux, mais n'entame un boss que de cette part de ses PV max
+  const CHRONO_BOSS_RATIO = 0.25;
+
   class GameSim {
     constructor(opts = {}) {
       this.rng = S.Math.createRng(opts.seed || Date.now());
@@ -321,8 +326,8 @@
 
     _spawnEnemy(type, x, y, variant = null) {
       const def = S.ENEMIES[type];
-      const waveScale = 1 + Math.max(0, this.wave - 1) * (type === 'boss' ? 0.09 : 0.07);
-      const hp = Math.round(def.hp * (variant === 'eclipse' ? 1.55 : (type === 'boss' && this.wave >= 8 ? 1.28 : waveScale)));
+      const waveScale = 1 + Math.max(0, this.wave - 1) * 0.12;
+      const hp = Math.round(def.hp * (type === 'boss' ? BOSS_HP_SCALE[this.wave] || waveScale : waveScale));
       const e = {
         id: this.nextId++,
         type,
@@ -518,7 +523,7 @@
         this._fxText(p.x, p.y - 36, 'AUCUN POINT', '#cbd5e1', 14, 0.8);
         return;
       }
-      this.chronoRun = { path: [{ x: p.x, y: p.y }, ...pts], seg: 0, t: 0, segDur: 0.08 };
+      this.chronoRun = { path: [{ x: p.x, y: p.y }, ...pts], seg: 0, t: 0, segDur: 0.08, bossHit: new Set() };
       this._sfx('dash');
       this._fxRing(p.x, p.y, 10, 70, '#c084fc', 4, 0.3);
     }
@@ -567,6 +572,15 @@
         const cx = a.x + dx * t;
         const cy = a.y + dy * t;
         if (Math.hypot(e.x - cx, e.y - cy) <= e.r + 36) {
+          if (e.type === 'boss') {
+            // Une seule entaille par activation, quel que soit le nombre de passages
+            const hits = this.chronoRun && this.chronoRun.bossHit;
+            if (hits && hits.has(e.id)) continue;
+            if (hits) hits.add(e.id);
+            this._damageEnemy(e, Math.round(e.maxHp * CHRONO_BOSS_RATIO), true, dx / len, dy / len, 240, false, true);
+            this._fxText(e.x, e.y - e.r - 10, 'ENTAILLE TEMPORELLE', '#e879f9', 16, 0.8);
+            continue;
+          }
           this._damageEnemy(e, e.hp + 99999, true, dx / len, dy / len, 240, false, true);
           this._fxText(e.x, e.y - e.r - 10, 'ONE SHOT', '#e879f9', 16, 0.8);
         }
@@ -2203,6 +2217,8 @@
     _damagePlayer(dmg, srcX, srcY) {
       const p = this.player;
       if (p.hurtTimer > 0 || p.dashInvuln > 0 || this._hasBonus('invuln')) return;
+      // Tous les coups (contact, tirs, zones) deviennent plus durs au fil des vagues
+      dmg = Math.round(dmg * (1 + (this.wave - 1) * 0.06));
 
       // Bouclier stellaire absorbe un coup entier !
       if (p.shield > 0) {
